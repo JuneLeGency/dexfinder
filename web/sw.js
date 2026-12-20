@@ -23,7 +23,9 @@ self.addEventListener("activate", (e) =>
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || e.request.method !== "GET") return;
-  const path = url.pathname === "/index.html" ? "/" : url.pathname;
+  const path = url.pathname
+    .replace(/index\.html$/, "")
+    .replace(/^\/(en|zh|ja)$/, "/$1/");
   if (assets.includes(path))
     e.respondWith(
       caches

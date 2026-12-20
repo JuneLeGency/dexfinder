@@ -16,7 +16,7 @@ const headers = Object.fromEntries(
 export function serve(port = 0) {
   return createServer((req, res) => {
     const path = req.url.split("?")[0];
-    const file = path === "/" ? "/index.html" : path;
+    const file = path.endsWith("/") ? path + "index.html" : path;
     try {
       if (!/^\/[a-zA-Z_0-9./-]+$/.test(file) || file.includes(".."))
         throw Error();

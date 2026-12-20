@@ -77,7 +77,9 @@ select {
   padding: 0 12px;
   font-size: 14px;
   font-weight: 550;
-  transition: 0.16s ease;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease;
   border-radius: 9px;
   flex-shrink: 0;
 }
@@ -1018,4 +1020,569 @@ details:not(:has(details)):not(:has(p)) > summary {
 details:not(:has(details)):not(:has(p)) > summary::before {
   content: "• ";
   color: var(--accent);
+}
+/* Language selection and the sample path stay available without a file. */
+.lang {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.lang svg {
+  position: absolute;
+  left: 8px;
+  pointer-events: none;
+}
+.lang select {
+  padding-left: 32px;
+  cursor: pointer;
+  max-width: 122px;
+}
+.intro {
+  padding-block: 34px;
+  gap: 20px;
+}
+.intro > div {
+  max-width: 580px;
+}
+.intro img {
+  width: 37%;
+}
+.intro p {
+  max-width: 540px;
+  line-height: 1.75;
+}
+.quick {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 19px;
+  flex-wrap: wrap;
+}
+.quick a,
+footer a,
+.sisters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 7px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.quick a:hover,
+footer a:hover,
+.sisters a:hover {
+  text-decoration: underline;
+}
+#sample {
+  padding: 0 19px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.actions > span {
+  margin-right: auto;
+}
+.actions span span {
+  color: inherit;
+}
+.actions button span {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+.file b {
+  flex-wrap: wrap;
+  gap: 4px 7px;
+}
+.file b small {
+  flex: none;
+}
+.file > small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.learn,
+.network {
+  scroll-margin-top: 16px;
+  margin-top: 44px;
+}
+.learn h2,
+.network h2 {
+  font-size: 24px;
+}
+.learn > p,
+.network p {
+  margin-top: 4px;
+}
+.exampleGrid,
+.toolGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 19px;
+}
+article,
+.toolGrid a {
+  padding: 19px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+article h3 {
+  font-size: 16px;
+  margin: 5px 0 0;
+  line-height: 1.45;
+}
+article small {
+  color: var(--accent);
+  font-weight: 600;
+}
+article code,
+.preset code {
+  margin: 0;
+  background: var(--drop);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  padding: 9px 10px;
+  overflow-wrap: anywhere;
+  width: 100%;
+  border-radius: 7px;
+  font-size: 12px;
+}
+article p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+article button {
+  margin: auto 0 -6px;
+  padding: 0;
+  color: var(--accent);
+}
+article button:hover {
+  background: none;
+  text-decoration: underline;
+}
+article:focus-within,
+.toolGrid a:hover,
+article:hover {
+  border-color: var(--dash);
+}
+.guide {
+  margin-top: 16px;
+  padding: 0 22px;
+  border-radius: 14px;
+}
+.guide details {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+.guide details + details {
+  border-top: 1px solid var(--line);
+}
+.guide summary {
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  min-height: 54px;
+  padding: 15px 0;
+}
+.guide details p {
+  padding: 0 2px 18px;
+  line-height: 1.8;
+  font-size: 14px;
+}
+#guide {
+  margin-bottom: 48px;
+}
+.network {
+  background: var(--panel);
+  border-block: 1px solid var(--line);
+  padding: 30px 0 20px;
+}
+.network > div {
+  width: min(1016px, 92%);
+  margin: auto;
+}
+.toolGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.toolGrid a {
+  flex-direction: row;
+  padding: 15px 12px;
+  gap: 8px;
+  align-items: center;
+}
+.toolGrid a:hover {
+  background: var(--drop);
+}
+.toolGrid a svg {
+  color: var(--accent);
+}
+.toolGrid a svg:last-child {
+  margin-left: auto;
+  width: 15px;
+}
+.toolGrid small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.toolGrid b {
+  font-size: 14px;
+}
+.sisters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin-top: 15px;
+}
+.sisters svg {
+  width: 14px;
+}
+footer {
+  gap: 5px;
+  border: 0;
+  flex-wrap: wrap;
+  padding-block: 10px;
+}
+footer > span {
+  margin-right: auto;
+}
+footer a {
+  font-size: 13px;
+  color: inherit;
+}
+#demoBar {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 4px 14px;
+  gap: 10px;
+  font-size: 14px;
+}
+#demoBar button {
+  margin-left: auto;
+  padding: 0 6px;
+}
+.preset {
+  width: 100%;
+  align-items: flex-start;
+  text-align: left;
+  flex-direction: column;
+  padding: 12px;
+  white-space: normal;
+  gap: 6px;
+}
+.preset small,
+#pick {
+  color: var(--accent);
+}
+#exampleNote {
+  color: var(--sub);
+  font-size: 14px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.preference {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.preference input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--accent);
+}
+html:lang(en) h1 {
+  font-size: clamp(32px, 3.6vw, 44px);
+}
+html:lang(ja) h1 {
+  font-size: clamp(28px, 3vw, 39px);
+}
+html:lang(ja) h1,
+html:lang(ja) h2 {
+  line-break: strict;
+}
+@media (max-width: 1000px) {
+  nav {
+    gap: 2px;
+  }
+  nav button,
+  nav a {
+    padding: 0 8px;
+  }
+  #repo {
+    display: none;
+  }
+  .quick {
+    gap: 10px;
+  }
+  .toolGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exampleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics button {
+    flex-direction: column;
+  }
+  .subhead {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px 11px;
+  }
+  .subhead b {
+    font-size: 13px;
+  }
+  .toolbar button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 820px) {
+  #more span,
+  #help span {
+    display: none;
+  }
+  #more,
+  #help {
+    width: 44px;
+    padding: 0;
+  }
+  .intro img {
+    width: 33%;
+  }
+}
+@media (max-width: 720px) {
+  .intro {
+    padding: 25px 0 23px;
+  }
+  .intro > div {
+    max-width: 100%;
+  }
+  .intro p {
+    font-size: 14px;
+  }
+  .quick {
+    margin-top: 14px;
+    gap: 8px;
+  }
+  #sample {
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  .quick a {
+    font-size: 13px;
+  }
+  .learn,
+  .network {
+    margin-top: 30px;
+  }
+  .learn h2,
+  .network h2 {
+    font-size: 21px;
+  }
+  .learn > p,
+  .network p {
+    font-size: 14px;
+  }
+  .exampleGrid {
+    gap: 12px;
+  }
+  .exampleGrid article {
+    padding: 15px;
+  }
+  .search {
+    gap: 6px;
+  }
+  .search input {
+    min-width: calc(100% - 34px);
+    font-size: 16px;
+  }
+  .search select {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 13px;
+  }
+  #pick {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+  #demoBar {
+    font-size: 13px;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 0 6px;
+    padding: 10px 12px 0;
+  }
+  #demoBar button {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .toolbar button {
+    font-size: 12px;
+  }
+  .actions > span {
+    margin: auto;
+  }
+  .sisters {
+    gap: 0 12px;
+  }
+  .sisters a {
+    font-size: 13px;
+    padding: 0 2px;
+  }
+  .subhead {
+    padding: 6px 8px;
+  }
+  .pager {
+    flex-wrap: wrap;
+  }
+  .guide {
+    padding: 0 15px;
+  }
+  #guide {
+    margin-bottom: 24px;
+  }
+  .head {
+    flex-wrap: wrap;
+  }
+  .head h2 {
+    flex: 1;
+  }
+  footer > span {
+    width: 100%;
+  }
+}
+@media (max-width: 590px) {
+  .exampleGrid,
+  .toolGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lang select {
+    width: 82px;
+    font-size: 13px;
+    padding: 0 2px;
+  }
+  .lang svg {
+    display: none;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 44px 44px 82px 44px;
+    grid-template-rows: 44px 22px;
+    gap: 0;
+    height: auto;
+    padding: 7px 0;
+  }
+  nav .grow {
+    display: none;
+  }
+  nav .brand {
+    justify-self: start;
+    font-size: 18px;
+    gap: 5px;
+  }
+  nav .brand img {
+    width: 27px;
+    height: 27px;
+  }
+  #offline {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-self: start;
+    margin: 0;
+    padding: 1px 7px;
+  }
+  .lang {
+    grid-column: 4;
+  }
+  #theme {
+    grid-column: 5;
+  }
+  .intro img {
+    display: none;
+  }
+  .file b {
+    font-size: 13px;
+  }
+  .learn > p {
+    margin-top: 6px;
+  }
+  .actions span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 410px) {
+  #more {
+    display: none;
+  }
+  nav {
+    grid-template-columns: 1fr 44px 82px 44px;
+  }
+  .lang {
+    grid-column: 3;
+  }
+  #theme {
+    grid-column: 4;
+  }
+  .quick a {
+    padding: 0 3px;
+  }
+  .lang select {
+    border: none;
+  }
+  .subhead button {
+    font-size: 12px;
+  }
+  .intake {
+    padding-inline: 12px;
+  }
+  .metrics button {
+    font-size: 11px;
+  }
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .metrics button span {
+    min-width: 0;
+  }
+}
+
+.releaseLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 5px;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.guide pre {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  nav .brand {
+    font-size: 16px;
+    gap: 4px;
+  }
+  .lang select {
+    max-width: 78px;
+  }
 }

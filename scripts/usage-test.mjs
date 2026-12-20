@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { languages, words, examples, tools, toolUrl } from "../web/locale.js";
+const origin = "https://dexfinder.letvr.com";
+const storage = new Map(),
+  requests = [];
+const nav = { onLine: true };
+Object.defineProperty(globalThis, "navigator", {
+  value: nav,
+  configurable: true,
+});
+const mocks = {
+  location: new URL(origin + "/ja/?from=github-pages&query=never-send-this"),
+  document: { referrer: "https://lets.example/path/never-send-this" },
+  localStorage: {
+    getItem: (key) => storage.get(key),
+    setItem: (k, v) => storage.set(k, v),
+  },
+  setInterval: () => {},
+  addEventListener: () => {},
+  fetch: async (url, options) => {
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.referrerPolicy, "no-referrer");
+    assert.ok(!options.body.includes("never-send-this"));
+    assert.match(url, /^https:\/\/events\.letvr\.com\/v1\/(events|erase)$/);
+    requests.push({ url, payload: JSON.parse(options.body) });
+    return { ok: true, status: 202 };
+  },
+};
+for (const [key, value] of Object.entries(mocks))
+  Object.defineProperty(globalThis, key, { value, configurable: true });
+const usage = await import("../web/usage.js");
+for (const [key, flag] of [
+  ["webdriver", true],
+  ["doNotTrack", "1"],
+  ["globalPrivacyControl", true],
+  ["onLine", false],
+]) {
+  nav[key] = flag;
+  usage.initUsage("zh");
+  assert.equal(requests.length, 0);
+  delete nav[key];
+  nav.onLine = true;
+}
+usage.initUsage("ja");
+usage.initUsage("en");
+usage.interact("never-send-this");
+assert.equal(requests.length, 1);
+const page = requests[0].payload;
+assert.equal(page.feature, "github_pages");
+assert.equal(page.event, "page_viewed");
+const done = usage.start("analyze");
+done();
+done("error");
+usage.start("sample")("cancel");
+usage.start("search_field")("empty");
+usage.start("verify")("error");
+usage.action("export");
+usage.action("copy_signature", true);
+usage.outbound("json");
+const events = requests.map((r) => r.payload);
+assert.equal(events.filter((e) => e.event === "operation_completed").length, 1);
+for (const event of [
+  "search_no_results",
+  "operation_cancelled",
+  "error_observed",
+  "content_action",
+  "result_action",
+])
+  assert(events.find((e) => e.event === event));
+assert.equal(storage.size, 0);
+const schemaPath = "../sites/analytics/src/event-schema.mjs";
+const validate = existsSync(schemaPath)
+  ? (await import("../" + schemaPath)).validateEvent
+  : null;
+for (const e of events) {
+  assert.equal(e.locale, "ja");
+  assert.equal(e.site, "dexfinder");
+  assert.equal(e.visitor_id, page.view_id);
+  assert.equal(e.session_id, page.view_id);
+  if (validate) assert.deepEqual(validate(e, origin, { dexfinder: [""] }), e);
+}
+usage.preferences(false, false);
+usage.interact("guide");
+usage.preferences(true, true);
+usage.interact("guide");
+assert.equal(requests.length, events.length);
+await usage.erase();
+assert.deepEqual(requests.at(-1).payload, {
+  visitor_id: page.view_id,
+  site: "dexfinder",
+});
+assert(!usage.privacy().allowed);
+assert(![...storage.values()].includes(page.view_id));
+for (const lang of languages) {
+  const page = readFileSync("dist/" + lang + "/index.html", "utf8");
+  assert(!/\{\{\w+\}\}|@icon\(|@t\(/.test(page));
+  assert(page.includes('rel="canonical" href="' + origin + "/" + lang + '/"'));
+  assert(existsSync("dist/share-" + lang + ".png"));
+  for (const key of Object.keys(words))
+    assert(words[key][languages.indexOf(lang)], key + " " + lang);
+  for (const [id] of examples) assert(page.includes('data-demo="' + id + '"'));
+  for (const key of Object.keys(tools)) {
+    const u = new URL(toolUrl(key, lang));
+    assert.equal(u.searchParams.get("utm_source"), "dexfinder");
+    assert(page.includes(u.origin + u.pathname));
+  }
+}
+console.log(
+  "✓ locale pages, demo links, privacy exclusions, v4 events and deletion",
+  validate ? "(validated with local collector schema)" : "",
+);

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/browser-test.mjs",
+    "test": "node scripts/usage-test.mjs && node scripts/browser-test.mjs",
     "deploy": "node scripts/deploy.mjs",
     "verify:prod": "node scripts/deploy.mjs --verify"
   },

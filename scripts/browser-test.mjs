@@ -35,7 +35,8 @@ async function check(engine) {
   };
   const layouts = async (name) => {
     for (const width of [
-      320, 360, 361, 390, 412, 720, 721, 768, 920, 921, 1280, 1440,
+      320, 360, 361, 390, 410, 411, 412, 590, 591, 720, 721, 768, 820, 821, 920,
+      921, 1000, 1001, 1280, 1440,
     ]) {
       await p.setViewportSize({ width, height: 900 });
       const overflow = await p.evaluate(
@@ -61,7 +62,24 @@ async function check(engine) {
     }
   };
   try {
-    await p.goto(url);
+    if (!remote && engine === chromium) {
+      const old = await ctx.newPage();
+      await old.route("https://junelegency.github.io/dexfinder/**", (route) =>
+        route.fulfill({ path: "docs/index.html", contentType: "text/html" }),
+      );
+      await old.route("https://dexfinder.letvr.com/**", (route) =>
+        route.fulfill({ body: "redirected", contentType: "text/plain" }),
+      );
+      await old.goto(
+        "https://junelegency.github.io/dexfinder/?lang=ja&query=private#secret",
+        { waitUntil: "commit" },
+      );
+      await old.waitForURL("https://dexfinder.letvr.com/ja/?from=github-pages");
+      await old.close();
+      requests.length = 0;
+    }
+    await p.goto(new URL("/zh/", url).href);
+    await p.waitForFunction(() => document.documentElement.lang === "zh-CN");
     await layouts("home");
     await click("#theme");
     await screenshot("night");
@@ -80,10 +98,36 @@ async function check(engine) {
       srv.closeAllConnections();
     } else await ctx.setOffline(true);
     await p.reload();
+    for (const lang of ["en", "ja", "zh"]) {
+      await p.goto(new URL("/" + lang + "/", url).href);
+      await p.waitForFunction(() => !!document.querySelector("#offline.ready"));
+      assert.equal(await p.locator("#language").inputValue(), lang);
+      assert.equal(await p.locator("article").count(), 6);
+      assert.equal(await p.locator(".network a").count(), 8);
+      await layouts(lang);
+    }
     await click("#sample");
     await seen("#tree", "TestEntry");
     await seen("#matches", "3 项结果");
     await layouts("work");
+    await p.selectOption("#language", "en");
+    await seen("#matches", "Results · 3");
+    await seen("#tree", "TestEntry");
+    assert.equal(
+      await p.locator("#query").inputValue(),
+      "requestLocationUpdates",
+    );
+    await layouts("en-work");
+    await p.selectOption("#language", "ja");
+    await layouts("ja-work");
+    await p.selectOption("#language", "zh");
+    await click("#pick");
+    await click(".preset:nth-child(2)");
+    await seen("#matches", "1 项结果");
+    await seen("#tree", "TestEntry");
+    await click("#pick");
+    await click(".preset:first-child");
+    await seen("#matches", "3 项结果");
     await click("#manifest");
     await seen("#content", "ACCESS_FINE_LOCATION");
     await click("#close");
@@ -103,6 +147,23 @@ async function check(engine) {
     await seen("#tree", "Landroid/location");
     await click("#back");
     await click("#reset");
+    for (const [name, count] of [
+      ["method", 3],
+      ["java", 1],
+      ["dex", 1],
+      ["caller", 145],
+      ["field", 1],
+      ["string", 1],
+    ]) {
+      await click('[data-demo="' + name + '"]');
+      await seen("#matches", count + " 项结果");
+      await p.locator("#tree .root").waitFor({ state: "attached" });
+      await click("#reset");
+    }
+    await p.goto(new URL("/ja/?demo=field", url).href);
+    await seen("#tree", "SDK_INT");
+    await p.selectOption("#language", "zh");
+    await click("#reset");
     await p.setInputFiles("#apk", [
       "testdata/test.apk",
       "testdata/test_mapping.txt",
@@ -110,6 +171,9 @@ async function check(engine) {
     ]);
     await click("#start");
     await seen("#metadata", "836 个类型");
+    await p.selectOption("#language", "en");
+    await seen("#metadata", "Mapped types · 836");
+    await p.selectOption("#language", "zh");
     await p.fill("#query", "StaticCases#<init>");
     await seen(".row", "StaticCases");
     await p.selectOption("#scope", "method");
@@ -127,7 +191,7 @@ async function check(engine) {
     if (!remote && existsSync("target/androidx.zip")) {
       await p.setInputFiles("#apk", "target/androidx.zip");
       await click("#start");
-      await seen("#metadata", "2 个 DEX");
+      await seen("#metadata", "2 DEX");
       await seen("#metrics", "43,171");
       console.log(engine.name(), await p.locator("#metadata").innerText());
       await p.fill("#query", "requestLocationUpdates");

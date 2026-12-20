@@ -20,6 +20,7 @@ if (!checkOnly) {
   run("cargo", ["test", "--locked"]);
   run("go", ["test", "./..."], { GOCACHE: resolve("target/go-cache") });
   run(process.execPath, ["scripts/build.mjs"]);
+  run(process.execPath, ["scripts/usage-test.mjs"]);
   run(process.execPath, ["scripts/browser-test.mjs"]);
 
   const token =
@@ -57,7 +58,11 @@ async function compare(path) {
 for (let attempt = 1; ; attempt++) {
   try {
     await compare("sw.js");
-    await Promise.all(["app.js", "worker.js", "engine_bg.wasm"].map(compare));
+    await Promise.all(
+      ["app.js", "locale.js", "usage.js", "worker.js", "engine_bg.wasm"].map(
+        compare,
+      ),
+    );
     break;
   } catch (err) {
     if (attempt === 10) throw err;

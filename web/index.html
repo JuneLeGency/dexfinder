@@ -1,36 +1,84 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{tag}}">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#087b68" />
-    <title>DexFinder · APK 离线分析工作台</title>
-    <meta
-      name="description"
-      content="在浏览器本地分析 APK、DEX，查找方法、字段和字符串，追踪调用链，使用 R8 和 ProGuard mapping 还原名称。"
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="canonical" href="{{url}}" />
+    <link
+      rel="alternate"
+      hreflang="zh-Hans"
+      href="https://dexfinder.letvr.com/zh/"
     />
-    <link rel="icon" href="./mark.svg" />
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="manifest" href="./site.webmanifest" />
-    <script type="module" src="./app.js"></script>
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://dexfinder.letvr.com/en/"
+    />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://dexfinder.letvr.com/ja/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://dexfinder.letvr.com/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DexFinder" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:url" content="{{url}}" />
+    <meta
+      property="og:image"
+      content="https://dexfinder.letvr.com/share-{{locale}}.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="manifest" href="/{{locale}}/site.webmanifest" />
+    <script type="application/ld+json">
+      {{schema}}
+    </script>
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
     <header>
       <nav>
-        <a href="./" class="brand"
-          ><img src="./mark.svg" alt="" width="36" height="36" />DexFinder</a
+        <a href="/{{locale}}/" id="brand" class="brand"
+          ><img src="/mark.svg" alt="" width="36" height="36" />DexFinder</a
         >
-        <span id="offline" role="status">正在缓存</span>
-        <span class="grow"></span>
-        <button id="help" aria-label="使用指南">@icon(book-open)<span>使用指南</span></button>
+        <span id="offline" role="status">{{caching}}</span
+        ><span class="grow"></span>
+        <button id="help" data-aria="help" aria-label="{{help}}">
+          @icon(book-open) @t(help)
+        </button>
+        <a href="#tools" id="more" data-aria="tools" aria-label="{{tools}}"
+          >@icon(layout-grid) @t(tools)</a
+        >
         <a
           href="https://github.com/JuneLeGency/dexfinder"
+          data-dest="github"
           rel="noreferrer"
           target="_blank"
           id="repo"
           >@icon(code-xml) GitHub</a
         >
-        <button id="theme" aria-label="切换明暗主题">
+        <label class="lang"
+          >@icon(languages)<select
+            id="language"
+            data-aria="language"
+            aria-label="{{language}}"
+          >
+            {{options}}
+          </select></label
+        >
+        <button id="theme" data-aria="theme" aria-label="{{theme}}">
           @icon(moon)@icon(sun)
         </button>
       </nav>
@@ -39,56 +87,66 @@
       <section class="intro">
         <div>
           <div class="eyebrow"><i></i> ANDROID &nbsp;/&nbsp; DEX EXPLORER</div>
-          <h1>APK <em>离线分析</em>工作台</h1>
-          <p>检索方法、字段和字符串，追踪调用链，还原混淆名称。</p>
+          <h1>@t(lead)<em data-i="accent">{{accent}}</em>@t(tail)</h1>
+          <p>@t(intro)</p>
+          <div class="quick">
+            <button id="sample" class="primary">
+              @icon(circle-play) @t(try)</button
+            ><a href="#examples" id="exampleLink"
+              >@t(examples) @icon(arrow-down)</a
+            >
+          </div>
         </div>
-        <img src="./stack.svg" alt="" width="428" height="208" />
+        <img src="/stack.svg" alt="" width="428" height="208" />
       </section>
       <section class="panel intake">
         <div class="head">
-          <h2>导入文件</h2>
-          <button id="sample" class="link">@icon(circle-play) 试用示例</button>
+          <h2>@t(import)</h2>
+          <button id="share" class="link">@icon(share-2) @t(share)</button>
         </div>
         <div class="uploads">
-          <button class="drop" id="apkBtn" data-kind="apk">
+          <button class="drop" id="apkBtn">
             <span class="uploadIcon">@icon(cloud-upload)</span>
-            <strong id="apkName">拖入 APK 或点击选择</strong>
-            <small id="apkHint">支持 APK、DEX、JAR、AAR · 最大 512 MB</small>
-            <span id="choose">选择文件 @icon(arrow-up-right)</span>
+            <strong id="apkName">{{drop}}</strong
+            ><small id="apkHint">{{dropHint}}</small>
+            <span id="choose"
+              ><span id="chooseText">{{choose}}</span>
+              @icon(arrow-up-right)</span
+            >
           </button>
           <div class="options">
             <div class="opt">
-              <button data-kind="mapping" id="mappingBtn">
-                <span class="tile">@icon(file-code)</span
-                ><span class="file"
-                  ><b>Mapping 文件 <small>可选</small></b
-                  ><small id="mappingName"
-                    >使用 mapping.txt 还原混淆名称</small
-                  ></span
-                ><span class="plus">@icon(plus)</span></button
-              ><button
+              <button id="mappingBtn">
+                <span class="tile">@icon(file-code)</span>
+                <span class="file"
+                  ><b>@t(mapping) <small>@t(optional)</small></b
+                  ><small id="mappingName">{{mapHint}}</small></span
+                ><span class="plus">@icon(plus)</span>
+              </button>
+              <button
                 class="remove"
                 id="removeMapping"
                 hidden
-                aria-label="移除 mapping"
+                data-aria="removeMapping"
+                aria-label="{{removeMapping}}"
               >
                 @icon(x)
               </button>
             </div>
             <div class="opt">
-              <button data-kind="flags" id="flagsBtn">
-                <span class="tile">@icon(list-filter)</span
-                ><span class="file"
-                  ><b>隐藏 API 列表 <small>可选</small></b
-                  ><small id="flagsName"
-                    >使用 hiddenapi-flags.csv 标记受限引用</small
-                  ></span
-                ><span class="plus">@icon(plus)</span></button
-              ><button
+              <button id="flagsBtn">
+                <span class="tile">@icon(list-filter)</span>
+                <span class="file"
+                  ><b>@t(flags) <small>@t(optional)</small></b
+                  ><small id="flagsName">{{flagHint}}</small></span
+                ><span class="plus">@icon(plus)</span>
+              </button>
+              <button
                 class="remove"
                 id="removeFlags"
                 hidden
-                aria-label="移除 CSV"
+                data-aria="removeFlags"
+                aria-label="{{removeFlags}}"
               >
                 @icon(x)
               </button>
@@ -96,10 +154,10 @@
           </div>
         </div>
         <div class="actions">
-          <span>@icon(shield-check) 文件仅在当前浏览器内处理，不会上传</span>
-          <button id="cancel" hidden>取消</button
-          ><button id="start" class="primary">
-            开始分析 @icon(arrow-right)
+          <span>@icon(shield-check) @t(private)</span
+          ><button id="cancel" hidden>@t(cancel)</button
+          ><button class="primary" id="start">
+            <span id="startText">{{start}}</span> @icon(arrow-right)
           </button>
         </div>
         <input
@@ -107,7 +165,7 @@
           type="file"
           multiple
           id="apk"
-          accept=".apk,.dex,.zip,.aar,.jar,.txt,.csv"
+          accept=".apk,.dex,.zip,.aar,.jar,.txt,.csv,.map"
         />
         <input hidden type="file" id="mapping" accept=".txt,.map" /><input
           hidden
@@ -116,48 +174,57 @@
           accept=".csv"
         />
       </section>
-      <div class="features">
-        <div>
-          <span>@icon(scan-search)</span>
-          <div>
-            <b>引用检索</b>
-            <p>用关键字或完整签名定位调用点</p>
-          </div>
+      <section id="examples" class="learn">
+        <h2>@t(searchTitle)</h2>
+        <p>@t(examplesHint)</p>
+        <div class="exampleGrid">{{examples}}</div>
+      </section>
+      <section id="guide" class="learn">
+        <h2>@t(learn)</h2>
+        <div class="panel guide">
+          {{guide}}
+          <details id="cli">
+            <summary>06　@t(terminal)</summary>
+            <p>@t(terminalHint)</p>
+            <pre>
+brew install junelegency/tap/dexfinder
+dexfinder --dex-file app.apk --query requestLocationUpdates --trace --depth 4</pre
+            >
+            <a
+              class="releaseLink"
+              data-dest="github"
+              href="https://github.com/JuneLeGency/dexfinder/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              >@t(releases) @icon(arrow-up-right)</a
+            >
+          </details>
         </div>
-        <div>
-          <span>@icon(git-fork)</span>
-          <div>
-            <b>调用链追踪</b>
-            <p>逐层查看调用方，跨 DEX 回溯</p>
-          </div>
-        </div>
-        <div>
-          <span>@icon(git-compare-arrows)</span>
-          <div>
-            <b>版本对比</b>
-            <p>对照两个版本的 API 引用变化</p>
-          </div>
-        </div>
-      </div>
+      </section>
     </main>
     <main hidden id="work">
       <div class="toolbar">
-        <button id="reset">@icon(arrow-left) 重新导入</button
+        <button id="reset">@icon(arrow-left) @t(reset)</button
         ><span class="grow"></span>
-        <button id="manifest">@icon(package-open) 应用信息</button
-        ><button id="verify">@icon(terminal) CLI 核验</button>
-        <button id="compare">@icon(git-compare-arrows) 版本对比</button>
-        <input
+        <button id="manifest">@icon(package-open) @t(manifest)</button
+        ><button id="verify">@icon(terminal) @t(verify)</button>
+        <button id="compare">@icon(git-compare-arrows) @t(compare)</button
+        ><input
           hidden
           type="file"
           id="previous"
           accept=".apk,.dex,.jar,.aar,.zip"
         />
-        <button id="export" class="primary">@icon(download) 导出 JSON</button>
+        <button id="export" class="primary">@icon(download) @t(export)</button>
       </div>
       <div class="summary">
         <h2 id="fileName"></h2>
         <p id="metadata"></p>
+      </div>
+      <div id="demoBar" hidden>
+        @icon(lightbulb) @t(demoHint)<button id="shareAgain">
+          @icon(share-2) @t(share)
+        </button>
       </div>
       <div class="metrics" id="metrics"></div>
       <section class="panel explorer">
@@ -166,38 +233,36 @@
             type="search"
             autocomplete="off"
             spellcheck="false"
-            aria-label="检索引用"
+            aria-label="{{query}}"
+            data-aria="query"
             id="query"
-            placeholder="搜索类名、方法、字符串或 DEX 签名"
+            placeholder="{{placeholder}}"
           />
-          <select id="scope" aria-label="查询范围">
-            <option value="all">全部引用</option>
-            <option value="method">方法</option>
-            <option value="field">字段</option>
-            <option value="string">代码字符串</option>
-            <option value="table">完整字符串表</option>
-            <option value="caller">按调用者查找</option>
-            <option value="hidden">受限 API</option>
+          <select id="scope" data-aria="scope" aria-label="{{scope}}">
+            {{scopes}}
           </select>
+          <button id="pick">@icon(book-open) @t(examples)</button>
         </div>
+        <div id="exampleNote" hidden></div>
         <div class="split">
           <div id="results">
             <div class="subhead">
-              <b id="matches" aria-live="polite"></b><span>引用次数 ↓</span>
+              <b id="matches" aria-live="polite"></b><span>@t(times) ↓</span>
             </div>
             <div id="rows"></div>
             <div class="pager">
-              <button id="prev">@icon(chevron-left) 上一页</button
+              <button id="prev">@icon(chevron-left) @t(prev)</button
               ><span id="page"></span
-              ><button id="next">下一页 @icon(chevron-right)</button>
+              ><button id="next">@t(next) @icon(chevron-right)</button>
             </div>
           </div>
           <div id="details">
             <div class="subhead">
-              <button id="back">@icon(arrow-left) 列表</button><b>调用链</b
-              ><span class="grow"></span> <button id="style">DEX 签名</button
+              <button id="back">@icon(arrow-left) @t(back)</button
+              ><b>@t(tree)</b><span class="grow"></span>
+              <button id="style">{{dex}}</button
               ><label
-                >深度
+                >@t(depth)
                 <select id="depth">
                   <option>1</option>
                   <option>2</option>
@@ -213,14 +278,32 @@
         </div>
       </section>
     </main>
+    <section class="network" id="tools">
+      <div>
+        <h2>@t(related)</h2>
+        <p>@t(relatedHint)</p>
+        <div class="toolGrid">{{related}}</div>
+        <div class="sisters">{{sisters}}</div>
+      </div>
+    </section>
     <footer>
-      <span>DexFinder <span class="dot">·</span> Rust + WebAssembly</span
-      ><button id="licenses">开源许可</button>
+      <span>DexFinder <span class="dot">·</span> Rust + WebAssembly</span>
+      <a
+        href="https://github.com/JuneLeGency/dexfinder"
+        data-dest="github"
+        rel="noreferrer"
+        target="_blank"
+        >GitHub</a
+      >
+      <button id="licenses">@t(license)</button
+      ><button id="privacy">@t(privacy)</button>
     </footer>
     <dialog id="modal">
       <div class="head">
         <h2 id="title"></h2>
-        <button id="close" aria-label="关闭">@icon(x)</button>
+        <button id="close" data-aria="close" aria-label="{{close}}">
+          @icon(x)
+        </button>
       </div>
       <div id="content"></div>
     </dialog>

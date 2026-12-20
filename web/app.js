@@ -1,3 +1,36 @@
+import { languages, tags, message, examples, toolUrl } from "./locale.js";
+import {
+  initUsage,
+  preferences,
+  privacy,
+  erase,
+  interact,
+  action,
+  outbound,
+  start as measure,
+} from "./usage.js";
+const params = new URLSearchParams(location.search);
+const known = (l) => (languages.includes(l) ? l : null);
+function preferred() {
+  try {
+    return known(localStorage.getItem("dexfinder-language"));
+  } catch {
+    return null;
+  }
+}
+let lang =
+  known(params.get("lang")) ||
+  known(location.pathname.split("/")[1]) ||
+  preferred() ||
+  known(navigator.language.split("-")[0]) ||
+  "en";
+const t = (key, ...vals) => message(lang, key, ...vals);
+let cache = "caching",
+  isDemo = false,
+  example = null,
+  elapsed = 0,
+  lastPage = null;
+let loadDone, searchDone, traceDone, cliDone;
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -5,8 +38,8 @@ const el = (tag, text, cls) => {
   if (cls) node.className = cls;
   return node;
 };
-const fmt = (n) => n.toLocaleString("en-US");
-const size = (file) => (file.size / 1048576).toFixed(2) + " MB";
+const fmt = (n) => n.toLocaleString(tags[lang]);
+const size = (file) => (file.size / 1048576).toFixed(2) + " MiB";
 let timer,
   worker,
   vm,
@@ -33,6 +66,8 @@ function modal(title, ...nodes) {
   if (!$("modal").open) $("modal").showModal();
 }
 function stopVm() {
+  cliDone?.("cancel");
+  cliDone = null;
   vm?.terminate();
   vm = null;
   clearTimeout(timeout);
@@ -41,36 +76,34 @@ $("close").onclick = () => $("modal").close();
 $("modal").onclose = () => {
   if (!$("modal").open) stopVm();
 };
-$("help").onclick = () =>
+$("help").onclick = () => {
+  interact("guide");
   modal(
-    "使用指南",
-    ...[
-      "1　选择 APK 或原始 DEX。JAR、AAR 和 ZIP 需含 classes*.dex。解压后的 DEX 总量上限 256 MiB，手机可处理的大小取决于可用内存。",
-      "2　可同时拖入同一构建版本的 ProGuard / R8 mapping.txt，或导入 Android hiddenapi-flags.csv 标记直接引用。每份辅助文件最大 128 MiB。",
-      "3　搜索 requestLocationUpdates、android.location.LocationManager#requestLocationUpdates 或完整 DEX 签名。选择“按调用者查找”可列出匹配方法内部的引用，结果中的次数和调用链按全包统计。",
-      "4　点选引用查看调用链。偏移量是方法内的首个指令位置，以 16 位为单位。每个目标最多展开 500 个节点，最深 12 层。JSON 导出包含当前检索的直接调用方。",
-      "5　CLI 核验和版本对比通过 unkernel 在本地运行原版 Go 工具，需要浏览器支持 JSPI。它们使用原始名称，不读取 mapping。分析只覆盖静态引用，不运行 APK。",
-      "显示“离线就绪”后可断网重新打开。浏览器仅缓存程序和公开示例。重新导入或关闭标签页会释放当前分析数据。",
-    ].map((t) => el("p", t)),
+    t("help"),
+    ...[1, 2, 3, 4, 5].flatMap((n) => [
+      el("b", t("step" + n)),
+      el("p", t("guide" + n)),
+    ]),
   );
+};
 $("licenses").onclick = () => {
   const links = [
-    ["DexFinder · Apache 2.0", "license.txt"],
+    ["DexFinder · Apache 2.0", "/license.txt"],
     [
       "GitHub · JuneLeGency/dexfinder",
       "https://github.com/JuneLeGency/dexfinder",
     ],
-    ["Lucide · ISC", "icons.txt"],
-    ["unkernel SDK · MIT", "vm/LICENSE-MIT.txt"],
-    ["unkernel · GPL 2.0", "vm/LICENSE.txt"],
-    ["unkernel 组件与来源", "vm/THIRD-PARTY.md.txt"],
+    ["Lucide · ISC", "/icons.txt"],
+    ["unkernel SDK · MIT", "/vm/LICENSE-MIT.txt"],
+    ["unkernel · GPL 2.0", "/vm/LICENSE.txt"],
+    ["unkernel " + t("components"), "/vm/THIRD-PARTY.md.txt"],
     [
-      "unkernel 源码与构建 · 8c60aa6",
+      "unkernel " + t("source") + " · 8c60aa6",
       "https://github.com/pithings/unkernel/tree/8c60aa6",
     ],
   ];
   modal(
-    "开源许可",
+    t("license"),
     ...links.map(([label, url]) => {
       const a = el("a", label);
       a.href = url;
@@ -81,46 +114,46 @@ $("licenses").onclick = () => {
   );
 };
 $("theme").onclick = () => document.documentElement.classList.toggle("dark");
+function cacheStatus(key) {
+  cache = key;
+  $("offline").textContent = t(key);
+  $("offline").classList.toggle("ready", key === "ready");
+}
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
-    .register("./sw.js")
+    .register("/sw.js")
     .then((reg) => {
       reg.installing?.addEventListener("statechange", (e) => {
         if (e.target.state === "redundant" && !reg.active)
-          $("offline").textContent = "未缓存";
+          cacheStatus("uncached");
       });
       return navigator.serviceWorker.ready;
     })
-    .then(() => {
-      $("offline").textContent = "离线就绪";
-      $("offline").className = "ready";
-    })
-    .catch(() => ($("offline").textContent = "未缓存"));
-} else $("offline").textContent = "本地处理";
-const hints = {};
+    .then(() => cacheStatus("ready"))
+    .catch(() => cacheStatus("uncached"));
+} else cacheStatus("local");
 for (const kind of ["apk", "mapping", "flags"]) {
-  const id = kind + "Name";
-  hints[id] = $(id).textContent;
   $(kind + "Btn").onclick = () => $(kind).click();
   $(kind).onchange = (e) => {
     accept(e.target.files, kind);
     e.target.value = "";
   };
 }
-hints.apkHint = $("apkHint").textContent;
 function displayFiles() {
-  for (const kind of ["apk", "mapping", "flags"]) {
+  for (const [kind, key] of [
+    ["apk", "drop"],
+    ["mapping", "mapHint"],
+    ["flags", "flagHint"],
+  ]) {
     const file = files[kind],
       id = kind + "Name";
-    $(id).textContent = file?.name || hints[id];
+    $(id).textContent = file?.name || t(key);
     $(id).title = file?.name || "";
     if (kind !== "apk")
       $("remove" + (kind === "mapping" ? "Mapping" : "Flags")).hidden = !file;
   }
-  $("apkHint").textContent = files.apk
-    ? size(files.apk) + " · 点击更换文件"
-    : hints.apkHint;
-  $("choose").firstChild.nodeValue = files.apk ? "更换文件 " : "选择文件 ";
+  $("apkHint").textContent = files.apk ? size(files.apk) : t("dropHint");
+  $("chooseText").textContent = t(files.apk ? "change" : "choose");
 }
 function accept(list, source) {
   if (loading) return;
@@ -133,14 +166,15 @@ function accept(list, source) {
           ? "apk"
           : null;
     if (!kind || (source !== "apk" && source !== kind)) {
-      notice("文件类型不匹配，请检查扩展名");
+      notice(t("invalid"));
       continue;
     }
     if (!file.size || file.size > (kind === "apk" ? 512 : 128) * 1048576) {
-      notice("文件为空或超过大小限制");
+      notice(t("size"));
       continue;
     }
     files[kind] = file;
+    if (kind !== "apk") interact(kind);
   }
   displayFiles();
 }
@@ -164,12 +198,25 @@ document.ondrop = (e) => {
 };
 function busy(state) {
   loading = state;
-  for (const btn of document.querySelectorAll(".intake button"))
+  for (const btn of document.querySelectorAll(
+    ".intake button,#sample,[data-demo]",
+  ))
     btn.disabled = state && btn.id !== "cancel";
   $("cancel").hidden = !state;
-  $("start").firstChild.nodeValue = state ? "正在分析… " : "开始分析 ";
+  $("startText").textContent = t(state ? "busy" : "start");
 }
 function reset(clear = true) {
+  for (const end of [loadDone, searchDone, traceDone]) end?.("cancel");
+  loadDone = searchDone = traceDone = null;
+  if (isDemo) {
+    files = {};
+    isDemo = false;
+    setDemoUrl(null);
+  }
+  lastPage = example = null;
+  $("demoBar").hidden = true;
+  $("notice").hidden = true;
+  $("exampleNote").hidden = true;
   worker?.terminate();
   worker = null;
   stopVm();
@@ -193,88 +240,193 @@ function reset(clear = true) {
 }
 $("reset").onclick = () => reset();
 $("cancel").onclick = () => reset(false);
-$("sample").onclick = async () => {
+function setDemoUrl(id) {
+  const u = new URL(location.href);
+  u.hash = "";
+  if (id) u.searchParams.set("demo", id);
+  else u.searchParams.delete("demo");
+  history.replaceState(null, "", u);
+}
+function setExample(item) {
+  example = item;
+  $("scope").value = item[1];
+  $("query").value = item[2];
+  exampleHint();
+}
+function exampleHint() {
+  $("exampleNote").hidden = !example;
+  if (example) $("exampleNote").textContent = t(example[0] + "D");
+}
+function chooseExample(item) {
+  setExample(item);
+  if (isDemo) setDemoUrl(item[0]);
+  interact("demo_" + item[0]);
+  search(0, true);
+}
+async function demo(item, automatic = false) {
+  if (loading) return;
   const token = ++seq;
   busy(true);
+  loadDone = automatic ? null : measure("sample");
   try {
     const get = async (path, name) => {
       const r = await fetch(path);
-      if (!r.ok) throw Error("示例尚未缓存");
+      if (!r.ok) throw Error();
       return new File([await r.blob()], name);
     };
     const [apk, mapping] = await Promise.all([
-      get("sample.bin", "DexFinderDemo.apk"),
-      get("sample.txt", "mapping.txt"),
+      get("/sample.bin", "DexFinderDemo.apk"),
+      get("/sample.txt", "mapping.txt"),
     ]);
     if (token !== seq) return;
+    isDemo = true;
     files = { apk, mapping };
     displayFiles();
-    $("query").value = "requestLocationUpdates";
+    setExample(item);
+    setDemoUrl(item[0]);
     analyze();
-  } catch (e) {
+  } catch {
     if (token === seq) {
-      busy(false);
-      notice(String(e));
+      loadDone?.("error");
+      reset(false);
+      notice(t("missing"));
     }
+  }
+}
+$("sample").onclick = () => {
+  interact("demo_method");
+  demo(examples[0]);
+};
+for (const btn of document.querySelectorAll("[data-demo]"))
+  btn.onclick = () => {
+    const item = examples.find((x) => x[0] === btn.dataset.demo);
+    interact("demo_" + item[0]);
+    demo(item);
+  };
+$("pick").onclick = () => {
+  interact("examples");
+  modal(
+    t("examples"),
+    ...examples.map((item) => {
+      const btn = el("button", undefined, "preset");
+      btn.append(
+        el("b", t(item[0] + "Q")),
+        el("code", item[2]),
+        el("small", t(item[1]) + " · " + t("useQuery") + " →"),
+      );
+      btn.onclick = () => {
+        $("modal").close();
+        chooseExample(item);
+      };
+      return btn;
+    }),
+  );
+};
+$("share").onclick = $("shareAgain").onclick = async () => {
+  const url =
+    "https://dexfinder.letvr.com/" +
+    lang +
+    "/?demo=" +
+    (example?.[0] || "method") +
+    "&from=share";
+  try {
+    await navigator.clipboard.writeText(url);
+    action("share_demo", true);
+    notice(t("shareOk"));
+  } catch {
+    action("share_demo", false);
+    modal(t("share"), el("code", url));
   }
 };
 $("start").onclick = () => {
-  if (files.apk) analyze();
-  else $("apk").click();
+  if (files.apk) {
+    loadDone = measure("analyze");
+    analyze();
+  } else $("apk").click();
 };
+function parseError(msg) {
+  if (/mapping/i.test(msg)) return "badMap";
+  if (/flags/i.test(msg)) return "badFlags";
+  if (/25,000/.test(msg)) return "largeExport";
+  if (/limit|too many|exceed|too large/i.test(msg)) return "large";
+  return "badInput";
+}
 function analyze() {
   busy(true);
   started = performance.now();
-  worker = new Worker("./worker.js", { type: "module" });
+  worker = new Worker("/worker.js", { type: "module" });
   worker.onerror = () => {
+    for (const end of [loadDone, searchDone, traceDone]) end?.("error");
     reset(false);
-    notice("分析线程已停止，请检查浏览器内存和离线缓存");
+    notice(t("crashed"));
   };
   worker.onmessage = ({ data: { op, seq: reply, result, error } }) => {
     if (op !== "export" && reply !== seq) return;
     if (op === "export") $("export").disabled = false;
     if (error) {
-      if (op === "load") reset(false);
-      notice("分析失败 · " + error);
+      if (op === "load") {
+        loadDone?.("error");
+        reset(false);
+      }
+      if (op === "search") searchDone?.("error");
+      if (op === "trace") traceDone?.("error");
+      notice(t("failed") + " · " + t(parseError(error)));
       return;
     }
-    if (op === "load") overview(result);
-    if (op === "search") render(result);
+    if (op === "load") {
+      loadDone?.();
+      loadDone = null;
+      elapsed = Math.round(performance.now() - started);
+      busy(false);
+      $("home").hidden = true;
+      $("work").hidden = false;
+      scrollTo(0, 0);
+      overview(result);
+      if (stats.mapping && !stats.mapped) notice(t("noMap"));
+      search();
+    }
+    if (op === "search") {
+      searchDone?.(result.total ? "ok" : "empty");
+      searchDone = null;
+      lastPage = result;
+      render(result);
+    }
     if (op === "trace") {
+      traceDone?.();
+      traceDone = null;
       tree = result;
       draw();
     }
-    if (op === "export") download(result, "dexfinder.json");
+    if (op === "export") {
+      download(result, "dexfinder.json");
+      action("export");
+    }
   };
   worker.postMessage({ op: "load", args: files, seq: ++seq });
 }
 function overview(info) {
   stats = info;
-  busy(false);
-  $("home").hidden = true;
-  $("work").hidden = false;
-  scrollTo(0, 0);
+  $("demoBar").hidden = !isDemo;
   $("fileName").textContent = files.apk.name;
   $("metadata").textContent = [
     stats.manifest?.package,
     size(files.apk),
-    stats.files.length + " 个 DEX",
-    Math.round(performance.now() - started) + " ms",
-    stats.mapping ? "Mapping 匹配 " + fmt(stats.mapped) + " 个类型" : "",
-    files.flags ? "已加载 API 列表" : "",
+    stats.files.length + " DEX",
+    elapsed + " ms",
+    stats.mapping ? t("mapped", fmt(stats.mapped)) : "",
+    files.flags ? t("flagged") : "",
   ]
     .filter(Boolean)
     .join("  ·  ");
-  if (stats.mapping && !stats.mapped)
-    notice("Mapping 没有匹配任何类型，请检查构建版本");
   $("metrics").replaceChildren();
-  for (const [label, key, scope] of [
-    ["定义类", "classes", "all"],
-    ["方法引用", "methods", "method"],
-    ["字段引用", "fields", "field"],
-    ["代码字符串", "strings", "string"],
-    ["受限 API", "hidden", "hidden"],
+  for (const [key, scope] of [
+    ["classes", "all"],
+    ["methods", "method"],
+    ["fields", "field"],
+    ["strings", "string"],
+    ["hidden", "hidden"],
   ]) {
+    const label = t(key);
     const btn = el("button", label);
     btn.append(
       el("strong", key === "hidden" && !files.flags ? "—" : fmt(stats[key])),
@@ -283,18 +435,25 @@ function overview(info) {
     btn.onclick = () => {
       if (key === "classes") return showManifest();
       $("scope").value = scope;
-      search();
+      clearExample();
+      search(0, true);
     };
     $("metrics").append(btn);
   }
-  search();
+  activateScope();
 }
 function showManifest() {
   const m = stats.manifest;
   const sections = [
     el(
       "p",
-      fmt(stats.classes) + " 个定义类 · " + fmt(stats.types) + " 个引用类型",
+      t("classes") +
+        " " +
+        fmt(stats.classes) +
+        " · " +
+        t("types") +
+        " " +
+        fmt(stats.types),
     ),
   ];
   if (m)
@@ -302,23 +461,24 @@ function showManifest() {
       el("b", m.package),
       el(
         "p",
-        "版本 " +
+        t("version") +
+          " " +
           (m.version ?? "—") +
           "  ·  minSdk " +
           (m.min ?? "—") +
           "  ·  targetSdk " +
           (m.target ?? "—"),
       ),
-      el("b", "入口 Activity"),
-      el("p", m.activities.join("\n") || "无"),
-      el("b", "声明权限"),
-      el("p", m.permissions.join("\n") || "无"),
+      el("b", t("activity")),
+      el("p", m.activities.join("\n") || t("none")),
+      el("b", t("permission")),
+      el("p", m.permissions.join("\n") || t("none")),
     );
-  else sections.push(el("p", "没有可读取的 AndroidManifest.xml"));
+  else sections.push(el("p", t("noManifest")));
   modal(
-    "应用信息",
+    t("manifest"),
     ...sections,
-    el("b", "DEX 文件"),
+    el("b", t("files")),
     el(
       "pre",
       stats.files
@@ -326,10 +486,12 @@ function showManifest() {
           (f) =>
             f.name +
             "  ·  " +
+            t("classes") +
+            " " +
             fmt(f.classes) +
-            " 类  ·  " +
+            "  ·  " +
             fmt(f.methods) +
-            " 方法 ID",
+            " method IDs",
         )
         .join("\n"),
     ),
@@ -338,18 +500,31 @@ function showManifest() {
 $("manifest").onclick = showManifest;
 const criteria = () => [$("query").value.trim(), $("scope").value];
 let searchTimer;
-function search(start = 0) {
-  clearTimeout(searchTimer);
-  offset = start;
-  selected = tree = null;
-  split.classList.remove("focused");
+function activateScope() {
   for (const btn of $("metrics").children)
     btn.classList.toggle(
       "active",
       btn.dataset.scope !== "all" && btn.dataset.scope === $("scope").value,
     );
+}
+function clearExample() {
+  example = null;
+  exampleHint();
+  if (isDemo) setDemoUrl(null);
+}
+function search(start = 0, user = false) {
+  searchDone?.("cancel");
+  traceDone?.("cancel");
+  searchDone = user ? measure("search_" + $("scope").value) : null;
+  lastPage = null;
+
+  clearTimeout(searchTimer);
+  offset = start;
+  selected = tree = null;
+  split.classList.remove("focused");
+  activateScope();
   $("prev").disabled = $("next").disabled = true;
-  $("rows").replaceChildren(el("p", "检索中…"));
+  $("rows").replaceChildren(el("p", t("searching")));
   $("tree").replaceChildren();
   worker.postMessage({
     op: "search",
@@ -360,14 +535,18 @@ function search(start = 0) {
 $("query").oninput = () => {
   clearTimeout(searchTimer);
   seq++;
-  searchTimer = setTimeout(() => search(), 180);
+  clearExample();
+  searchTimer = setTimeout(() => search(0, true), 250);
 };
-$("scope").onchange = () => search();
+$("scope").onchange = () => {
+  clearExample();
+  search(0, true);
+};
 $("prev").onclick = () => search(offset - 60);
 $("next").onclick = () => search(offset + 60);
 $("back").onclick = () => split.classList.remove("focused");
-function render({ rows, total }) {
-  $("matches").textContent = fmt(total) + " 项结果";
+function render({ rows, total }, refresh = false) {
+  $("matches").textContent = t("results", fmt(total));
   $("prev").disabled = offset === 0;
   $("next").disabled = offset + 60 >= total;
   $("page").textContent =
@@ -379,8 +558,8 @@ function render({ rows, total }) {
       el(
         "p",
         $("scope").value === "hidden" && !files.flags
-          ? "请重新导入并添加 hiddenapi-flags.csv。"
-          : "没有找到匹配项，请尝试其他关键字或范围。",
+          ? t("noFlags")
+          : t("empty"),
       ),
     );
     return;
@@ -392,8 +571,8 @@ function render({ rows, total }) {
     const primary =
       r.kind === "string" ? r.label : member?.split(/[(:]/)[0] || owner;
     text.append(
-      el("b", primary || "（空字符串）"),
-      el("small", r.kind === "string" ? "字符串" : owner),
+      el("b", primary || t("emptyString")),
+      el("small", r.kind === "string" ? t("string") : owner),
     );
     if (r.kind === "method" && member?.includes("(")) {
       const args = member.slice(
@@ -423,15 +602,20 @@ function render({ rows, total }) {
     btn.onclick = () => select(r, true);
     $("rows").append(btn);
   });
-  select(rows[0], false);
+  if (!refresh) select(rows[0], false);
+  else
+    for (const btn of $("rows").children)
+      btn.classList.toggle("active", +btn.dataset.id === selected?.id);
 }
 function select(row, focus) {
+  traceDone?.("cancel");
+  traceDone = focus ? measure("trace") : null;
   selected = row;
   tree = null;
   if (focus) split.classList.add("focused");
   for (const b of $("rows").children)
     b.classList.toggle("active", +b.dataset.id === row.id);
-  $("tree").replaceChildren(el("p", "正在追踪…"));
+  $("tree").replaceChildren(el("p", t("tracing")));
   worker.postMessage({
     op: "trace",
     args: [row.id, +$("depth").value],
@@ -443,31 +627,35 @@ $("depth").onchange = () => {
 };
 $("style").onclick = () => {
   raw = !raw;
-  $("style").textContent = raw ? "Java 名称" : "DEX 签名";
+  $("style").textContent = raw ? t("java") : t("dex");
   if (tree) draw();
 };
 function draw() {
   const root = el("div", undefined, "root");
-  root.append(el("b", (raw ? tree.api : tree.label) || "（空字符串）"));
+  root.append(el("b", (raw ? tree.api : tree.label) || t("emptyString")));
   if (tree.kind !== "string")
     root.append(el("code", raw ? tree.label : tree.api));
-  if (tree.flag) root.append(el("strong", "受限 API · " + tree.flag));
-  const copy = el("button", "复制原文");
+  if (tree.flag) root.append(el("strong", t("hidden") + " · " + tree.flag));
+  const copy = el("button", t("copy"));
   copy.onclick = async () => {
     try {
       await navigator.clipboard.writeText(tree.api);
-      notice("已复制");
+      action("copy_signature", true);
+      notice(t("copied"));
     } catch {
-      notice("请选中文字手动复制");
+      action("copy_signature", false);
+      notice(t("manual"));
     }
   };
-  const save = el("button", "导出调用链");
-  save.onclick = () =>
+  const save = el("button", t("save"));
+  save.onclick = () => {
+    action("save_trace");
     download(
       new Blob([JSON.stringify(tree, null, 2)], { type: "application/json" }),
       "trace.json",
     );
-  root.append(el("div", fmt(tree.count) + " 次引用"), copy, save);
+  };
+  root.append(el("div", t("times") + " · " + fmt(tree.count)), copy, save);
   const target = $("tree");
   target.replaceChildren(root);
   target.scrollTop = 0;
@@ -480,14 +668,15 @@ function draw() {
           "small",
           item.dex +
             "  ·  " +
+            t("times") +
+            " " +
             item.occurrences +
-            " 次" +
             "  ·  +0x" +
             item.pc.toString(16) +
             (item.cycle
-              ? "  ·  循环调用"
+              ? "  ·  " + t("cycle")
               : !item.callers && item.count
-                ? "  ·  已达深度上限"
+                ? "  ·  " + t("limit")
                 : ""),
         ),
       );
@@ -496,12 +685,10 @@ function draw() {
       branch(block, item, level + 1);
       parent.append(block);
     }
-    if (node.truncated)
-      parent.append(el("p", "已达到 500 个节点的显示上限，请降低深度。"));
+    if (node.truncated) parent.append(el("p", t("truncated")));
   }
   branch(target, tree, 1);
-  if (!tree.count)
-    target.append(el("p", "字符串表中存在，未发现代码直接引用。"));
+  if (!tree.count) target.append(el("p", t("unused")));
 }
 function download(blob, name) {
   const link = el("a");
@@ -524,37 +711,27 @@ $("previous").onchange = (e) => {
 };
 $("verify").onclick = () => runCli(null);
 function runCli(previous) {
-  const title = previous ? "版本对比" : "CLI 核验";
+  const title = previous ? t("compare") : t("verify");
   if (files.apk.size + (previous?.size || 0) > 128 * 1048576)
-    return notice("CLI 模式支持合计 128 MiB 以内的文件");
+    return notice(t("vmLimit"));
   stopVm();
-  modal(
-    title,
-    el(
-      "p",
-      "正在通过 unkernel 启动本地 Linux，运行 ARM64 版 Go CLI。关闭窗口可取消。",
-    ),
-  );
+  cliDone = measure(previous ? "compare" : "verify");
+  modal(title, el("p", t("loadingVm")));
   const finish = (...nodes) => {
+    cliDone?.("error");
     stopVm();
     modal(title, ...nodes);
   };
-  vm = new Worker("./verify.js", { type: "module" });
-  timeout = setTimeout(
-    () => finish(el("p", "CLI 运行超时，请尝试较小的文件。")),
-    90000,
-  );
-  vm.onerror = () =>
-    finish(el("p", "无法启动 unkernel，请检查离线缓存和 JSPI 支持。"));
+  vm = new Worker("/verify.js", { type: "module" });
+  timeout = setTimeout(() => finish(el("p", t("vmTimeout"))), 90000);
+  vm.onerror = () => finish(el("p", t("vmFailed")));
   vm.onmessage = ({ data: { stdout, error } }) => {
-    if (error) return finish(el("p", error));
+    if (error) return finish(el("p", t("vmFailed")));
+    if (previous) cliDone?.();
     if (previous)
       return finish(
-        el("p", previous.name + " → " + files.apk.name + " · 原始引用"),
-        el(
-          "pre",
-          stdout === "No differences found.\n" ? "未发现引用差异。" : stdout,
-        ),
+        el("p", previous.name + " → " + files.apk.name + " · " + t("raw")),
+        el("pre", stdout === "No differences found.\n" ? t("noDiff") : stdout),
       );
     const counts = Array.from(stdout.matchAll(/:\s+(\d+)$/gm), (m) =>
       Number(m[1]),
@@ -565,16 +742,105 @@ function runCli(previous) {
       stats.strings,
       stats.types,
     ].every((n, i) => n === counts[i]);
+    cliDone?.(same ? "ok" : "error");
     finish(
-      el(
-        "p",
-        same
-          ? "核验通过，四项统计与 Rust 一致。"
-          : "统计存在差异，请检查输入和指令类型。",
-      ),
+      el("p", same ? t("verified") : t("different")),
       el("pre", stdout),
-      el("p", "unkernel · Linux ARM64 · Go CLI · 无网络"),
+      el("p", "unkernel · Linux ARM64 · Go CLI · " + t("offline")),
     );
   };
   vm.postMessage({ file: files.apk, previous });
 }
+
+$("privacy").onclick = () => {
+  const enabled = el("input"),
+    exclude = el("input"),
+    status = el("p"),
+    remove = el("button", t("erase"));
+  function toggle(input, key) {
+    const label = el("label", undefined, "preference");
+    input.type = "checkbox";
+    label.append(input, document.createTextNode(t(key)));
+    input.onchange = () => {
+      preferences(enabled.checked, exclude.checked);
+      refresh();
+    };
+    return label;
+  }
+  function refresh() {
+    const state = privacy();
+    enabled.checked = state.enabled;
+    exclude.checked = state.excluded;
+    remove.disabled = !state.canErase;
+    status.textContent = t(state.allowed ? "on" : "off");
+  }
+  remove.onclick = async () => {
+    remove.disabled = true;
+    try {
+      await erase();
+      refresh();
+      status.textContent = t("deleted");
+    } catch {
+      refresh();
+      status.textContent = t("retry");
+    }
+  };
+  refresh();
+  modal(
+    t("privacy"),
+    el("p", t("privacyText")),
+    toggle(enabled, "allow"),
+    toggle(exclude, "exclude"),
+    status,
+    remove,
+  );
+};
+function translate() {
+  document.documentElement.lang = tags[lang];
+  document.title = t("title");
+  for (const node of document.querySelectorAll("[data-i]"))
+    node.textContent = t(node.dataset.i);
+  for (const node of document.querySelectorAll("[data-aria]"))
+    node.setAttribute("aria-label", t(node.dataset.aria));
+  for (const a of document.querySelectorAll(".network a"))
+    a.href = toolUrl(a.dataset.dest, lang);
+  $("brand").href = "/" + lang + "/";
+  $("query").placeholder = t("placeholder");
+  $("language").value = lang;
+  $("style").textContent = t(raw ? "java" : "dex");
+  document.querySelector('meta[name="description"]').content = t("description");
+  document.querySelector('link[rel="canonical"]').href =
+    "https://dexfinder.letvr.com/" + lang + "/";
+  document.querySelector('link[rel="manifest"]').href =
+    "/" + lang + "/site.webmanifest";
+  cacheStatus(cache);
+  displayFiles();
+  busy(loading);
+  exampleHint();
+  if (stats) {
+    overview(stats);
+    if (lastPage) render(lastPage, true);
+    if (tree) draw();
+  }
+  initUsage(lang);
+}
+$("language").onchange = (e) => {
+  lang = e.target.value;
+  try {
+    localStorage.setItem("dexfinder-language", lang);
+  } catch {}
+  const url = new URL(location.href);
+  url.pathname = "/" + lang + "/";
+  url.searchParams.delete("lang");
+  history.replaceState(null, "", url);
+  translate();
+  interact("language");
+};
+$("exampleLink").onclick = () => interact("examples");
+$("more").onclick = () => interact("tools");
+for (const a of document.querySelectorAll("[data-dest]"))
+  a.addEventListener("click", () => outbound(a.dataset.dest));
+translate();
+const preset = examples.find((item) => item[0] === params.get("demo"));
+if (preset) demo(preset, true);
+else if (location.hash === "#cli") $("cli").open = true;

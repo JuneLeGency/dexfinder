@@ -1,3 +1,4 @@
+import { pages } from "./localize.mjs";
 import {
   cpSync,
   mkdirSync,
@@ -65,16 +66,7 @@ run(
     CGO_ENABLED: "0",
   },
 );
-const html = dir + "/index.html";
-writeFileSync(
-  html,
-  read(html).replace(/@icon\(([a-z0-9-]+)\)/g, (_, icon) =>
-    read("node_modules/lucide-static/icons/" + icon + ".svg").replace(
-      "<svg",
-      '<svg aria-hidden="true"',
-    ),
-  ),
-);
+pages(dir);
 const { readdirSync } = await import("node:fs");
 const assets = readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
@@ -90,9 +82,13 @@ writeFileSync(
     .replace(
       '"__ASSETS__"',
       JSON.stringify(
-        assets.filter(
-          (f) => !["/sw.js", "/_headers", "/index.html"].includes(f),
-        ),
+        assets
+          .filter(
+            (f) =>
+              !["/sw.js", "/_headers", "/index.html"].includes(f) &&
+              !f.startsWith("/share-"),
+          )
+          .map((f) => f.replace(/index\.html$/, "")),
       ),
     ),
 );

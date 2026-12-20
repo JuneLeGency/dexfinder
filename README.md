@@ -1,17 +1,17 @@
 # dexfinder
 
-[打开 APK 离线分析工作台](https://dexfinder.letvr.com/) · [Rust CLI、性能实测与部署说明](docs/rust-web.md)
+[中文工作台](https://dexfinder.letvr.com/zh/?from=github) · [English](https://dexfinder.letvr.com/en/?from=github) · [日本語](https://dexfinder.letvr.com/ja/?from=github) · [试用调用链示例](https://dexfinder.letvr.com/zh/?demo=method&from=github) · [Rust CLI、性能实测与部署说明](docs/rust-web.md)
 
-Use the [browser analyzer](https://dexfinder.letvr.com/) to search APK/DEX references and trace callers locally with Rust and WebAssembly. Once the offline indicator is ready, the app works without a connection. The original Go CLI and its release commands are unchanged.
+Use the [browser analyzer](https://dexfinder.letvr.com/en/?from=github) to search APK/DEX references and trace callers locally with Rust and WebAssembly. Once the offline indicator is ready, the app works without a connection. The original Go CLI and its release commands are unchanged.
 
-[English](#english) | [中文](#中文) | [Website](https://junelegency.github.io/dexfinder/)
+[English](#english) | [中文](#中文) | [Website](https://dexfinder.letvr.com/?from=github)
 ![dexfinder demo](dexfinder-demo.gif)
 
 ---
 
 <a name="english"></a>
 
-> **Website**: [junelegency.github.io/dexfinder](https://junelegency.github.io/dexfinder/)
+> **Website**: [dexfinder.letvr.com/en](https://dexfinder.letvr.com/en/?from=github)
 
 Cross-platform APK/DEX method & field reference finder with call chain tracing, ProGuard/R8 deobfuscation, and Android hidden API detection.
 
@@ -553,7 +553,7 @@ Apache License 2.0
 
 # dexfinder
 
-> **官网**: [junelegency.github.io/dexfinder](https://junelegency.github.io/dexfinder/?lang=zh)
+> **官网**: [dexfinder.letvr.com/zh](https://dexfinder.letvr.com/zh/?from=github)
 
 跨平台 APK/DEX 方法与字段引用查找器，支持调用链追踪、ProGuard/R8 反混淆、Android Hidden API 检测。
 

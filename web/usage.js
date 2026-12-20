@@ -1,0 +1,265 @@
+// LetVR event schema v4. Keep this list independent of file metadata, queries and DOM text.
+const features = new Set([
+  "page",
+  "github_pages",
+  "github_repo",
+  "shared_demo",
+  "github",
+  "letvr",
+  "imgc",
+  "ainews",
+  "vr",
+  "json",
+  "diff",
+  "regex",
+  "base64",
+  "guide",
+  "language",
+  "examples",
+  "share_demo",
+  "sample",
+  "analyze",
+  "mapping",
+  "flags",
+  "search_all",
+  "search_method",
+  "search_field",
+  "search_string",
+  "search_table",
+  "search_caller",
+  "search_hidden",
+  "trace",
+  "verify",
+  "compare",
+  "export",
+  "save_trace",
+  "copy_signature",
+  "tools",
+  "demo_method",
+  "demo_java",
+  "demo_dex",
+  "demo_caller",
+  "demo_field",
+  "demo_string",
+]);
+const endpoint = "https://events.letvr.com/v1/";
+const optout = "usage-disabled-v2",
+  selfTest = "usage-exclude-v1",
+  legacy = "usage-consent-v1";
+function read(k) {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+function put(k, v) {
+  try {
+    localStorage.setItem(k, v);
+  } catch {}
+}
+const entry =
+  new Map([
+    ["github-pages", "github_pages"],
+    ["github", "github_repo"],
+    ["share", "shared_demo"],
+  ]).get(new URLSearchParams(location.search).get("from")) || "page";
+function source() {
+  if (entry !== "page") return "other";
+  try {
+    const host = new URL(document.referrer).hostname;
+    if (host === "letvr.com" || host.endsWith(".letvr.com")) return "internal";
+    if (
+      /(^|\.)(google\.[a-z.]+|bing\.com|baidu\.com|duckduckgo\.com)$/.test(host)
+    )
+      return "search";
+    if (/(^|\.)(chatgpt\.com|doubao\.com|perplexity\.ai)$/.test(host))
+      return "ai";
+    if (
+      /(^|\.)(x\.com|twitter\.com|facebook\.com|v2ex\.com|reddit\.com)$/.test(
+        host,
+      )
+    )
+      return "social";
+    return "other";
+  } catch {
+    return "direct_or_unknown";
+  }
+}
+const origin = source();
+let disabled = read(optout) === "yes" || read(legacy) === "no",
+  excluded = read(selfTest) === "yes";
+let view,
+  sequence = 0,
+  language,
+  active = 0;
+const eligible = () =>
+  location.origin === "https://dexfinder.letvr.com" &&
+  !navigator.webdriver &&
+  navigator.doNotTrack !== "1" &&
+  !navigator.globalPrivacyControl &&
+  !disabled &&
+  !excluded &&
+  !!globalThis.crypto?.randomUUID;
+const pending = new Set();
+function post(path, data) {
+  return fetch(endpoint + path, {
+    method: "POST",
+    body: JSON.stringify(data),
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    headers: { "Content-Type": "application/json" },
+    keepalive: true,
+  });
+}
+function emit(event, feature, fields = {}) {
+  if (
+    !eligible() ||
+    !navigator.onLine ||
+    !features.has(feature) ||
+    sequence >= 200
+  )
+    return;
+  if (!view) {
+    view = crypto.randomUUID();
+    emit("page_viewed", entry);
+    if (event === "page_viewed") return;
+  }
+  const payload = {
+    schema_version: 4,
+    event_id: crypto.randomUUID(),
+    view_id: view,
+    visitor_id: view,
+    session_id: view,
+    site: "dexfinder",
+    page: "",
+    kind: "tool",
+    locale: language,
+    sequence: ++sequence,
+    source: origin,
+    event,
+    feature,
+    ...fields,
+  };
+  const send = () => post("events", payload);
+  const request = send()
+    .then((r) => {
+      if (r.status >= 500) throw Error();
+    })
+    .catch(() => {
+      if (eligible() && navigator.onLine && payload.view_id === view)
+        return send().catch(() => {});
+    });
+  pending.add(request);
+  request.finally(() => pending.delete(request));
+}
+export function initUsage(locale) {
+  if (!view) language = locale; // Keep one reporting locale per page view.
+  if (!view) emit("page_viewed", "page");
+}
+export function interact(feature) {
+  emit("feature_interacted", feature, {
+    action: "click",
+    evidence: "trusted_browser_event",
+  });
+}
+export function outbound(feature) {
+  interact(feature);
+  emit("content_action", feature, {
+    action: "outbound_link",
+    link_role: feature === "github" ? "reference" : "recommendation",
+    evidence: "trusted_browser_event",
+  });
+}
+export function action(feature, copy) {
+  emit(
+    "result_action",
+    feature,
+    copy === undefined
+      ? {
+          action: "download_requested",
+          export_format: "json",
+          evidence: "download_link",
+        }
+      : {
+          action: copy ? "copy_succeeded" : "copy_failed",
+          evidence: "clipboard_api",
+        },
+  );
+}
+export function start(feature) {
+  if (!eligible() || !navigator.onLine || !features.has(feature))
+    return () => {};
+  interact(feature);
+  const t = performance.now(),
+    id = view,
+    base = { task_scope: "worker_job", attempt_id: crypto.randomUUID() };
+  emit("attempt_started", feature, { ...base, evidence: "worker_request" });
+  let closed = false;
+  return (outcome = "ok") => {
+    if (closed || !id || id !== view) return;
+    closed = true;
+    const ms = performance.now() - t;
+    const result = {
+      ok: "operation_completed",
+      empty: "search_no_results",
+      cancel: "operation_cancelled",
+      error: "error_observed",
+    }[outcome];
+    const fields = {
+      ...base,
+      evidence: outcome === "cancel" ? "worker_terminate" : "worker_terminal",
+      duration_bucket:
+        ms < 1000 ? "<1s" : ms < 5000 ? "1-5s" : ms < 30000 ? "5-30s" : "30s+",
+    };
+    if (outcome === "error")
+      Object.assign(fields, {
+        error_category: "processing_failed",
+        validation_phase: "execution",
+      });
+    if (result) emit(result, feature, fields);
+  };
+}
+export const privacy = () => ({
+  enabled: !disabled,
+  excluded,
+  allowed: eligible(),
+  canErase: !!view,
+});
+export function preferences(enabled, exclude) {
+  disabled = !enabled;
+  excluded = exclude;
+  put(optout, disabled ? "yes" : "no");
+  put(selfTest, exclude ? "yes" : "no");
+  if (enabled && read(legacy) === "no") put(legacy, "yes");
+  initUsage(language);
+}
+export async function erase() {
+  disabled = true;
+  put(optout, "yes");
+  if (view) {
+    await Promise.allSettled([...pending]);
+    const r = await post("erase", { site: "dexfinder", visitor_id: view });
+    if (!r.ok) throw Error();
+    view = null;
+  }
+}
+addEventListener("storage", () => {
+  disabled = read(optout) === "yes" || read(legacy) === "no";
+  excluded = read(selfTest) === "yes";
+  initUsage(language);
+});
+setInterval(() => {
+  if (
+    view &&
+    document.visibilityState === "visible" &&
+    document.hasFocus() &&
+    eligible() &&
+    navigator.onLine
+  ) {
+    active++;
+    if (active === 15 || active === 60)
+      emit("page_engaged", "page", { action: "active_" + active + "s" });
+  }
+}, 1000);

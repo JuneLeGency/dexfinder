@@ -2,6 +2,14 @@
 
 打开 [dexfinder.letvr.com](https://dexfinder.letvr.com/) 后点击「试用示例」，可查看三个 `requestLocationUpdates` 重载及各自调用链。也可以一次选中 APK、对应版本的 mapping.txt 和可选的 hiddenapi-flags.csv。显示「离线就绪」后可以断网重新打开。
 
+## 推广、语言和使用统计
+
+- 主页按浏览器语言与访客的选择切换，支持 [中文](https://dexfinder.letvr.com/zh/)、[英文](https://dexfinder.letvr.com/en/)和[日文](https://dexfinder.letvr.com/ja/)。明确指定的路径优先于本机偏好。切换语言保留当前文件和搜索。编辑 `web/locale.js` 后执行 `node scripts/share-cards.mjs` 可重新生成三张分享图。
+- 宣传时可以直接使用[调用链演示](https://dexfinder.letvr.com/zh/?demo=method&from=share)。公开示例参数 `demo` 只接受 method、java、dex、caller、field、string。链接不携带自定义查询、结果或文件信息。
+- 旧 GitHub Pages 用固定站点跳转，识别旧语言偏好和 `?lang=zh`。在 LetVR 私有看板选择 DexFinder 后查看使用趋势、来源、成功操作、无匹配和工具间跳转。来源中区分 GitHub Pages、GitHub 仓库和分享链接。浏览器自动打开的演示不计成用户手动分析。
+- `web/usage.js` 使用 LetVR v4 的单页随机编号和固定功能名，不发送文件、路径、包名、签名、输入文本、完整网址或错误原文。在线时默认启用，离线不补传，支持 DNT、GPC、停用、自测排除和当前页面删除。语言偏好与统计开关保存在浏览器本地。事件保留 30 天。分析工作线程仅可加载本站资源。
+- `npm test` 覆盖语言资源、隐私排除、事件负载、跨语言离线重载、真实示例、布局、分享入口和旧站跳转。若本机存在相邻的 LetVR 统计仓库，还会比对服务端协议。正式流量与隔离测试分开。
+
 ## 选型
 
 建议将浏览器分析和原生扫描放在同一套 Rust 核心里，继续维护已有 Go CLI。Rust 在这组测试中扫描更快，尤其适合浏览器内重复检索。现有 Go CLI 仍承担正式发行、反射候选、HTML、SARIF、配置文件和 CI 退出码等功能。Rust 的 JSON 结构单独设计，不能直接替换读取原 Go JSON 的流水线。

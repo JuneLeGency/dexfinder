@@ -42,11 +42,13 @@ Inspired by Android's [veridex](https://android.googlesource.com/platform/art/+/
 brew install junelegency/tap/dexfinder
 ```
 
+If Homebrew asks for trust, review the [formula](https://github.com/JuneLeGency/homebrew-tap/blob/main/Formula/dexfinder.rb) and run `brew trust --formula junelegency/tap/dexfinder` before retrying.
+
 Starting with v0.5.0, Homebrew and the release archives include both the original Go CLI (`dexfinder`) and the Rust CLI (`dexfinder-rs`). The Rust CLI supports scanning, queries, mapping and caller tracing with its own JSON schema. See [compatibility and benchmarks](docs/rust-web.md).
 
 **Script** (auto-detects OS/arch):
 ```bash
-curl -sSL https://raw.githubusercontent.com/JuneLeGency/dexfinder/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/JuneLeGency/dexfinder/main/install.sh | bash
 ```
 
 **Go install**:
@@ -582,11 +584,13 @@ Apache License 2.0
 brew install junelegency/tap/dexfinder
 ```
 
+若 Homebrew 提示需要信任配方，请先核对[配方内容](https://github.com/JuneLeGency/homebrew-tap/blob/main/Formula/dexfinder.rb)，确认后执行 `brew trust --formula junelegency/tap/dexfinder` 再重试。
+
 从 v0.5.0 起，Homebrew 和发行压缩包同时提供 Go 命令 `dexfinder` 和 Rust 命令 `dexfinder-rs`。Rust 版支持扫描、检索、反混淆和调用链追踪，JSON 结构与 Go 版不同。参见[兼容性与性能对比](docs/rust-web.md)。
 
 **脚本安装** (自动检测系统):
 ```bash
-curl -sSL https://raw.githubusercontent.com/JuneLeGency/dexfinder/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/JuneLeGency/dexfinder/main/install.sh | bash
 ```
 
 **Go 安装**:

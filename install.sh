@@ -25,15 +25,16 @@ esac
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-TAG=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" |
-    sed -nE 's/.*"tag_name":[[:space:]]*"(v[0-9]+\.[0-9]+\.[0-9]+)".*/\1/p')
+# Resolve one release for both downloads without requiring GitHub API quota.
+LATEST=$(curl -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")
+TAG=${LATEST##*/}
 [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag" >&2; exit 1; }
 BASE="https://github.com/$REPO/releases/download/$TAG"
 NAME="dexfinder-$OS-$ARCH"
 ARCHIVE="$NAME.$SUFFIX"
 echo "Downloading DexFinder $TAG for $OS/$ARCH..."
-curl -fsSL "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"
-curl -fsSL "$BASE/checksums.txt" -o "$WORK/checksums.txt"
+curl -fsSL --retry 3 "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"
+curl -fsSL --retry 3 "$BASE/checksums.txt" -o "$WORK/checksums.txt"
 (
     cd "$WORK"
     awk -v file="$ARCHIVE" '$2 == file {print}' checksums.txt > selected.sha256

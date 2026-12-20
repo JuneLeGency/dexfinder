@@ -21,9 +21,10 @@ jobs:
           - { runner: windows-latest, platform: windows-amd64, target: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
+          cache: false
           go-version: '1.23'
       - name: Build and smoke-test both CLIs
         shell: bash
@@ -53,7 +54,7 @@ jobs:
           else
             tar czf "dexfinder-$PLATFORM.tar.gz" "dexfinder-$PLATFORM" dexfinder-rs
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.platform }}
           path: |
@@ -67,7 +68,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -77,9 +78,10 @@ jobs:
           sha256sum *.tar.gz *.zip > checksums.txt
           test "$(wc -l < checksums.txt)" -eq 5
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3.1.0
         with:
           generate_release_notes: true
+          fail_on_unmatched_files: true
           body: |
             [Open the offline APK analyzer](https://dexfinder.letvr.com/) to search references, load R8 mappings and trace callers locally in your browser.
 
@@ -92,7 +94,7 @@ jobs:
             dist/checksums.txt
 
       - name: Check out Homebrew tap
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: JuneLeGency/homebrew-tap
           token: ${{ secrets.TAP_TOKEN }}

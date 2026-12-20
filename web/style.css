@@ -781,6 +781,13 @@ summary small {
   #help span {
     display: none;
   }
+  .intro > div,
+  .features > div,
+  .actions span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   .intro {
     padding: 26px 0 21px;
     min-height: 0;
@@ -970,6 +977,29 @@ summary small {
   }
   .pager button {
     font-size: 12px;
+  }
+}
+/* Leave room for both 44px actions and the cache status in wider system fonts. */
+@media (max-width: 360px) {
+  nav {
+    width: 96%;
+    gap: 0;
+  }
+  nav .brand {
+    font-size: 17px;
+    gap: 4px;
+  }
+  .brand img {
+    width: 27px;
+    height: 27px;
+  }
+  #offline {
+    padding: 3px 5px;
+    margin-left: 4px;
+    gap: 3px;
+  }
+  #theme {
+    padding: 0;
   }
 }
 .row small.signature {

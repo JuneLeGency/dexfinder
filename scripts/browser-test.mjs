@@ -35,12 +35,27 @@ async function check(engine) {
   };
   const layouts = async (name) => {
     for (const width of [
-      320, 360, 390, 412, 720, 721, 768, 920, 921, 1280, 1440,
+      320, 360, 361, 390, 412, 720, 721, 768, 920, 921, 1280, 1440,
     ]) {
       await p.setViewportSize({ width, height: 900 });
       const overflow = await p.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
       );
+      if (overflow > 0) {
+        console.error(
+          await p.evaluate(() =>
+            [...document.querySelectorAll("body *")]
+              .filter((e) => e.getBoundingClientRect().right > innerWidth)
+              .map((e) => [
+                e.tagName,
+                e.id,
+                e.className.toString(),
+                e.getBoundingClientRect().right,
+              ])
+              .slice(0, 12),
+          ),
+        );
+      }
       assert.equal(overflow, 0, name + " overflow at " + width);
       if (width === 390 || width === 1440) await screenshot(name + width);
     }

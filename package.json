@@ -1,0 +1,18 @@
+{
+  "name": "dexfinder-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/browser-test.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "verify:prod": "node scripts/deploy.mjs --verify"
+  },
+  "devDependencies": {
+    "lucide-static": "1.48.0",
+    "playwright": "1.62.0",
+    "prettier": "3.8.1",
+    "unkernel": "0.3.0-261211-8c60aa6",
+    "wrangler": "4.129.0"
+  }
+}

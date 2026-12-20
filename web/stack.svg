@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 428 208" fill="none">
+<defs>
+<linearGradient id="glass" x2="0.85" y2="1"><stop stop-color="#fbfffe"/><stop offset="1" stop-color="#abf1df"/></linearGradient>
+<linearGradient id="edge"><stop stop-color="#3fc9a5"/><stop offset=".49" stop-color="#80eacd"/><stop offset=".51" stop-color="#21ad91"/><stop offset="1" stop-color="#008571"/></linearGradient>
+<linearGradient id="top" x2=".9" y2="1"><stop stop-color="#78f4c4"/><stop offset=".55" stop-color="#27d99f"/><stop offset="1" stop-color="#00b490"/></linearGradient>
+<filter id="shadow" x="-60%" y="-60%" width="220%" height="240%"><feGaussianBlur stdDeviation="10"/></filter>
+<path id="face" d="M-92-6-12-45Q0-51 12-45L92-6Q104 0 92 6L12 45Q0 51-12 45L-92 6Q-104 0-92-6Z"/>
+<path id="side" d="M-98 0V10Q-98 13-92 16L-12 55Q0 61 12 55L92 16Q98 13 98 10V0"/>
+<g id="sheet" stroke="#43af9e"><use href="#side" fill="url(#edge)" opacity=".68"/><use href="#face" fill="url(#glass)"/><use href="#face" transform="scale(.84)" stroke="#68cebc" stroke-dasharray="4 4"/></g>
+</defs>
+<g stroke="#81caba" stroke-width="1.2" opacity=".72">
+<path d="m4 124 67-32h48m-68 76 67-33h50m94-90h65l40-19h35m-97 75h50l59 30m-133-12h51l43 22" stroke-dasharray="4 4"/>
+<g fill="#f6fffc"><circle cx="71" cy="92" r="3"/><circle cx="51" cy="168" r="3"/><circle cx="367" cy="26" r="3"/><circle cx="355" cy="101" r="3"/><circle cx="375" cy="141" r="3"/></g>
+<path d="M85 50h12m-6-6v12m233 110h12m-6-6v12M36 137h8m-4-4v8"/>
+</g>
+<g transform="translate(218 140)">
+<use href="#face" y="13" fill="#109b80" opacity=".23" filter="url(#shadow)"/>
+<use href="#sheet"/>
+<use href="#sheet" y="-35"/>
+<g transform="translate(0 -76)">
+<use href="#side" fill="url(#edge)" stroke="#158e76"/>
+<use href="#face" fill="url(#top)" stroke="#0eb485"/>
+<use href="#face" transform="scale(.957)" stroke="#c4ffe5" opacity=".7"/>
+<g transform="matrix(1 .48 -1 .48 3 0)" fill="#073f39">
+<path d="M-30 13a30 26 0 0 1 60 0Z"/><path d="M-16-7l-6-11m38 11 6-11" stroke="#073f39" stroke-width="3" stroke-linecap="round"/>
+<circle cx="-14" cy="2" r="3" fill="#55e6b5"/><circle cx="14" cy="2" r="3" fill="#55e6b5"/>
+</g></g></g>
+<g font-family="ui-monospace,monospace" font-weight="600" font-size="12" fill="#297c71">
+<rect x="12" y="76" width="98" height="28" rx="7" stroke="#92d7c9" fill="#f8fffc"/><text x="21" y="94">classes.dex</text>
+<rect x="331" y="71" width="77" height="28" rx="7" stroke="#92d7c9" fill="#f8fffc"/><text x="343" y="89">mapping</text>
+</g></svg>

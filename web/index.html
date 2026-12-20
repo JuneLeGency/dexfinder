@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#087b68" />
+    <title>DexFinder · APK 离线分析工作台</title>
+    <meta
+      name="description"
+      content="在浏览器本地分析 APK、DEX，查找方法、字段和字符串，追踪调用链，使用 R8 和 ProGuard mapping 还原名称。"
+    />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="./" class="brand"
+          ><img src="./mark.svg" alt="" width="36" height="36" />DexFinder</a
+        >
+        <span id="offline" role="status">正在缓存</span>
+        <span class="grow"></span>
+        <button id="help">@icon(book-open)<span>使用指南</span></button>
+        <a
+          href="https://github.com/JuneLeGency/dexfinder"
+          rel="noreferrer"
+          target="_blank"
+          id="repo"
+          >@icon(code-xml) GitHub</a
+        >
+        <button id="theme" aria-label="切换明暗主题">
+          @icon(moon)@icon(sun)
+        </button>
+      </nav>
+    </header>
+    <main id="home">
+      <section class="intro">
+        <div>
+          <div class="eyebrow"><i></i> ANDROID &nbsp;/&nbsp; DEX EXPLORER</div>
+          <h1>APK <em>离线分析</em>工作台</h1>
+          <p>检索方法、字段和字符串，追踪调用链，还原混淆名称。</p>
+        </div>
+        <img src="./stack.svg" alt="" width="428" height="208" />
+      </section>
+      <section class="panel intake">
+        <div class="head">
+          <h2>导入文件</h2>
+          <button id="sample" class="link">@icon(circle-play) 试用示例</button>
+        </div>
+        <div class="uploads">
+          <button class="drop" id="apkBtn" data-kind="apk">
+            <span class="uploadIcon">@icon(cloud-upload)</span>
+            <strong id="apkName">拖入 APK 或点击选择</strong>
+            <small id="apkHint">支持 APK、DEX、JAR、AAR · 最大 512 MB</small>
+            <span id="choose">选择文件 @icon(arrow-up-right)</span>
+          </button>
+          <div class="options">
+            <div class="opt">
+              <button data-kind="mapping" id="mappingBtn">
+                <span class="tile">@icon(file-code)</span
+                ><span class="file"
+                  ><b>Mapping 文件 <small>可选</small></b
+                  ><small id="mappingName"
+                    >使用 mapping.txt 还原混淆名称</small
+                  ></span
+                ><span class="plus">@icon(plus)</span></button
+              ><button
+                class="remove"
+                id="removeMapping"
+                hidden
+                aria-label="移除 mapping"
+              >
+                @icon(x)
+              </button>
+            </div>
+            <div class="opt">
+              <button data-kind="flags" id="flagsBtn">
+                <span class="tile">@icon(list-filter)</span
+                ><span class="file"
+                  ><b>隐藏 API 列表 <small>可选</small></b
+                  ><small id="flagsName"
+                    >使用 hiddenapi-flags.csv 标记受限引用</small
+                  ></span
+                ><span class="plus">@icon(plus)</span></button
+              ><button
+                class="remove"
+                id="removeFlags"
+                hidden
+                aria-label="移除 CSV"
+              >
+                @icon(x)
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <span>@icon(shield-check) 文件仅在当前浏览器内处理，不会上传</span>
+          <button id="cancel" hidden>取消</button
+          ><button id="start" class="primary">
+            开始分析 @icon(arrow-right)
+          </button>
+        </div>
+        <input
+          hidden
+          type="file"
+          multiple
+          id="apk"
+          accept=".apk,.dex,.zip,.aar,.jar,.txt,.csv"
+        />
+        <input hidden type="file" id="mapping" accept=".txt,.map" /><input
+          hidden
+          type="file"
+          id="flags"
+          accept=".csv"
+        />
+      </section>
+      <div class="features">
+        <div>
+          <span>@icon(scan-search)</span>
+          <div>
+            <b>引用检索</b>
+            <p>用关键字或完整签名定位调用点</p>
+          </div>
+        </div>
+        <div>
+          <span>@icon(git-fork)</span>
+          <div>
+            <b>调用链追踪</b>
+            <p>逐层查看调用方，跨 DEX 回溯</p>
+          </div>
+        </div>
+        <div>
+          <span>@icon(git-compare-arrows)</span>
+          <div>
+            <b>版本对比</b>
+            <p>对照两个版本的 API 引用变化</p>
+          </div>
+        </div>
+      </div>
+    </main>
+    <main hidden id="work">
+      <div class="toolbar">
+        <button id="reset">@icon(arrow-left) 重新导入</button
+        ><span class="grow"></span>
+        <button id="manifest">@icon(package-open) 应用信息</button
+        ><button id="verify">@icon(terminal) CLI 核验</button>
+        <button id="compare">@icon(git-compare-arrows) 版本对比</button>
+        <input
+          hidden
+          type="file"
+          id="previous"
+          accept=".apk,.dex,.jar,.aar,.zip"
+        />
+        <button id="export" class="primary">@icon(download) 导出 JSON</button>
+      </div>
+      <div class="summary">
+        <h2 id="fileName"></h2>
+        <p id="metadata"></p>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <section class="panel explorer">
+        <div class="search">
+          @icon(search)<input
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="检索引用"
+            id="query"
+            placeholder="搜索类名、方法、字符串或 DEX 签名"
+          />
+          <select id="scope" aria-label="查询范围">
+            <option value="all">全部引用</option>
+            <option value="method">方法</option>
+            <option value="field">字段</option>
+            <option value="string">代码字符串</option>
+            <option value="table">完整字符串表</option>
+            <option value="caller">按调用者查找</option>
+            <option value="hidden">受限 API</option>
+          </select>
+        </div>
+        <div class="split">
+          <div id="results">
+            <div class="subhead">
+              <b id="matches" aria-live="polite"></b><span>引用次数 ↓</span>
+            </div>
+            <div id="rows"></div>
+            <div class="pager">
+              <button id="prev">@icon(chevron-left) 上一页</button
+              ><span id="page"></span
+              ><button id="next">下一页 @icon(chevron-right)</button>
+            </div>
+          </div>
+          <div id="details">
+            <div class="subhead">
+              <button id="back">@icon(arrow-left) 列表</button><b>调用链</b
+              ><span class="grow"></span> <button id="style">DEX 签名</button
+              ><label
+                >深度
+                <select id="depth">
+                  <option>1</option>
+                  <option>2</option>
+                  <option selected>4</option>
+                  <option>6</option>
+                  <option>8</option>
+                  <option>12</option>
+                </select></label
+              >
+            </div>
+            <div id="tree"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>DexFinder <span class="dot">·</span> Rust + WebAssembly</span
+      ><button id="licenses">开源许可</button>
+    </footer>
+    <dialog id="modal">
+      <div class="head">
+        <h2 id="title"></h2>
+        <button id="close" aria-label="关闭">@icon(x)</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="notice" role="alert" hidden></div>
+  </body>
+</html>

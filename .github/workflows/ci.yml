@@ -35,3 +35,21 @@ jobs:
           go-version: '1.23'
       - name: Vet
         run: go vet ./...
+
+  rust-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - run: npm ci --ignore-scripts && npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm test

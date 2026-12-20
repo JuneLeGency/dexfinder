@@ -31,3 +31,7 @@ test-apk-project/gradle/
 # AOSP reference source (cloned for development only)
 art/
 .claude/
+
+/target/
+/node_modules/
+/.wrangler/

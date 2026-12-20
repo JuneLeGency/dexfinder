@@ -1,5 +1,9 @@
 # dexfinder
 
+[打开 APK 离线分析工作台](https://dexfinder.letvr.com/) · [Rust CLI、性能实测与部署说明](docs/rust-web.md)
+
+Use the [browser analyzer](https://dexfinder.letvr.com/) to search APK/DEX references and trace callers locally with Rust and WebAssembly. Once the offline indicator is ready, the app works without a connection. The original Go CLI and its release commands are unchanged.
+
 [English](#english) | [中文](#中文) | [Website](https://junelegency.github.io/dexfinder/)
 ![dexfinder demo](dexfinder-demo.gif)
 

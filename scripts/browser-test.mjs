@@ -1,0 +1,153 @@
+import { chromium, webkit } from "playwright";
+import { serve } from "./server.mjs";
+import { once } from "node:events";
+import { existsSync, readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const remote = process.env.SITE_URL;
+const srv = remote ? null : serve();
+if (srv) await once(srv, "listening");
+const url = remote || "http://127.0.0.1:" + srv.address().port;
+async function check(engine) {
+  const browser = await engine.launch();
+  const ctx = await browser.newContext();
+  const p = await ctx.newPage();
+  const errors = [],
+    requests = [];
+  p.on("pageerror", (e) => {
+    errors.push(String(e));
+    console.error(e);
+  });
+  p.on("console", (m) => {
+    if (m.type() === "error") console.error(m.text().slice(0, 260));
+  });
+  ctx.on("request", (r) => requests.push([r.method(), r.url()]));
+  p.setDefaultTimeout(remote ? 50000 : 12000);
+  const click = (sel) => p.locator(sel).click();
+  const seen = (sel, text) =>
+    p
+      .locator(sel)
+      .filter({ hasText: text })
+      .first()
+      .waitFor({ state: "attached" });
+  const screenshot = async (name) => {
+    if (engine === chromium)
+      await p.screenshot({ path: "target/" + name + ".png", fullPage: true });
+  };
+  const layouts = async (name) => {
+    for (const width of [
+      320, 360, 390, 412, 720, 721, 768, 920, 921, 1280, 1440,
+    ]) {
+      await p.setViewportSize({ width, height: 900 });
+      const overflow = await p.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert.equal(overflow, 0, name + " overflow at " + width);
+      if (width === 390 || width === 1440) await screenshot(name + width);
+    }
+  };
+  try {
+    await p.goto(url);
+    await layouts("home");
+    await click("#theme");
+    await screenshot("night");
+    await click("#theme");
+    await click("#help");
+    await click("#close");
+    await seen("#offline", "离线就绪");
+    console.log(engine.name(), "cache ready");
+    await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+    if (engine === webkit && srv) {
+      srv.close();
+      srv.closeAllConnections();
+    } else await ctx.setOffline(true);
+    await p.reload();
+    await click("#sample");
+    await seen("#tree", "TestEntry");
+    await seen("#matches", "3 项结果");
+    await layouts("work");
+    await click("#manifest");
+    await seen("#content", "ACCESS_FINE_LOCATION");
+    await click("#close");
+    if (engine === chromium) {
+      await click("#verify");
+      await seen("#content", "核验通过");
+      console.log("Go ARM64", await p.locator("#content").innerText());
+      await click("#close");
+      await p.setInputFiles("#previous", "testdata/test.apk");
+      await seen("#content", "未发现引用差异");
+      await click("#close");
+    }
+    await p.setViewportSize({ width: 360, height: 780 });
+    await click(".row:first-child");
+    await seen("#tree", "MainActivity");
+    await click("#style");
+    await seen("#tree", "Landroid/location");
+    await click("#back");
+    await click("#reset");
+    await p.setInputFiles("#apk", [
+      "testdata/test.apk",
+      "testdata/test_mapping.txt",
+      "testdata/test_hidden_apis.csv",
+    ]);
+    await click("#start");
+    await seen("#metadata", "836 个类型");
+    await p.fill("#query", "StaticCases#<init>");
+    await seen(".row", "StaticCases");
+    await p.selectOption("#scope", "method");
+    await seen(".row", "StaticCases");
+    if (engine === chromium) {
+      const event = p.waitForEvent("download");
+      await click("#export");
+      const d = await event;
+      const json = JSON.parse(readFileSync(await d.path()));
+      assert.equal(json.results[0].api, "Lbb;-><init>(I)V");
+    }
+    await p.fill("#query", "unlikelyMissingQuery123");
+    await seen("#rows", "没有找到");
+    await click("#reset");
+    if (!remote && existsSync("target/androidx.zip")) {
+      await p.setInputFiles("#apk", "target/androidx.zip");
+      await click("#start");
+      await seen("#metadata", "2 个 DEX");
+      await seen("#metrics", "43,171");
+      console.log(engine.name(), await p.locator("#metadata").innerText());
+      await p.fill("#query", "requestLocationUpdates");
+      await p.selectOption("#scope", "method");
+      await seen("#matches", "6 项结果");
+      await click("#reset");
+    }
+    await p.setInputFiles("#apk", {
+      name: "broken.apk",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("broken"),
+    });
+    await click("#start");
+    await seen("#notice", "分析失败");
+    assert.equal(errors.length, 0);
+    assert.deepEqual(
+      requests.filter(
+        ([method, path]) =>
+          method !== "GET" ||
+          (!path.startsWith(new URL(url).origin + "/") &&
+            !path.startsWith("blob:")),
+      ),
+      [],
+    );
+    console.log(
+      engine.name(),
+      "offline import, trace, layout and network checks passed",
+    );
+  } catch (e) {
+    console.log((await p.locator("body").innerText()).slice(-960));
+    await screenshot("error");
+    throw e;
+  } finally {
+    await browser.close();
+  }
+}
+try {
+  await check(chromium);
+  if (!remote) await check(webkit);
+} finally {
+  srv?.close();
+}

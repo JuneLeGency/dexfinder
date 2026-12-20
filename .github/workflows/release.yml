@@ -6,72 +6,106 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  binaries:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-latest, platform: darwin-arm64, target: aarch64-apple-darwin }
+          - { runner: macos-15-intel, platform: darwin-amd64, target: x86_64-apple-darwin }
+          - { runner: ubuntu-latest, platform: linux-amd64, target: x86_64-unknown-linux-musl }
+          - { runner: ubuntu-24.04-arm, platform: linux-arm64, target: aarch64-unknown-linux-musl }
+          - { runner: windows-latest, platform: windows-amd64, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23'
-
-      - name: Build all platforms
+      - name: Build and smoke-test both CLIs
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TARGET: ${{ matrix.target }}
+          CGO_ENABLED: '0'
         run: |
-          VERSION=${GITHUB_REF#refs/tags/}
-          LDFLAGS="-s -w -X main.version=${VERSION}"
-
-          # macOS
-          GOOS=darwin GOARCH=amd64 go build -ldflags "${LDFLAGS}" -o dist/dexfinder-darwin-amd64 ./cmd/dexfinder/
-          GOOS=darwin GOARCH=arm64 go build -ldflags "${LDFLAGS}" -o dist/dexfinder-darwin-arm64 ./cmd/dexfinder/
-
-          # Linux
-          GOOS=linux GOARCH=amd64 go build -ldflags "${LDFLAGS}" -o dist/dexfinder-linux-amd64 ./cmd/dexfinder/
-          GOOS=linux GOARCH=arm64 go build -ldflags "${LDFLAGS}" -o dist/dexfinder-linux-arm64 ./cmd/dexfinder/
-
-          # Windows
-          GOOS=windows GOARCH=amd64 go build -ldflags "${LDFLAGS}" -o dist/dexfinder-windows-amd64.exe ./cmd/dexfinder/
-
-          # Create archives
-          cd dist
-          for f in dexfinder-darwin-* dexfinder-linux-*; do
-            tar czf "${f}.tar.gz" "${f}"
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(go env GOOS)-$(go env GOARCH)" = "$PLATFORM"
+          ext=""
+          if [[ "$PLATFORM" == windows-* ]]; then ext=".exe"; fi
+          mkdir -p dist
+          go build -trimpath -ldflags "-s -w -X main.version=$GITHUB_REF_NAME" -o "dist/dexfinder-$PLATFORM$ext" ./cmd/dexfinder
+          rustup toolchain install 1.93.1 --profile minimal --target "$TARGET"
+          cargo +1.93.1 build --release --locked --target "$TARGET" --bin dexfinder-rs
+          cp "target/$TARGET/release/dexfinder-rs$ext" "dist/dexfinder-rs$ext"
+          for cli in "dexfinder-$PLATFORM" dexfinder-rs; do
+            test "$(dist/$cli$ext --version | tr -d '\r' | cut -d' ' -f2)" = "$GITHUB_REF_NAME"
+            "dist/$cli$ext" --dex-file testdata/test.apk --stats > "$cli.stats"
+            grep -E 'Method references: +4289' "$cli.stats"
           done
-          zip dexfinder-windows-amd64.zip dexfinder-windows-amd64.exe
+          cd dist
+          if [[ "$PLATFORM" == windows-* ]]; then
+            7z a -tzip "dexfinder-$PLATFORM.zip" *.exe
+          else
+            tar czf "dexfinder-$PLATFORM.tar.gz" "dexfinder-$PLATFORM" dexfinder-rs
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
 
+  release:
+    needs: binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
       - name: Generate checksums
         run: |
           cd dist
           sha256sum *.tar.gz *.zip > checksums.txt
-
+          test "$(wc -l < checksums.txt)" -eq 5
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          body: |
+            [Open the offline APK analyzer](https://dexfinder.letvr.com/) to search references, load R8 mappings and trace callers locally in your browser.
+
+            Each archive includes the original Go CLI and the new Rust CLI (`dexfinder-rs`). Existing CI integrations can continue using `dexfinder`. The Rust CLI has a separate JSON schema.
+
+            Install both commands with `brew install junelegency/tap/dexfinder`. Verify downloads with `checksums.txt`.
           files: |
             dist/*.tar.gz
             dist/*.zip
             dist/checksums.txt
 
-      - name: Update Homebrew Tap
-        env:
-          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+      - name: Check out Homebrew tap
+        uses: actions/checkout@v4
+        with:
+          repository: JuneLeGency/homebrew-tap
+          token: ${{ secrets.TAP_TOKEN }}
+          path: tap
+      - name: Update Homebrew tap
         run: |
-          if [ -z "$TAP_TOKEN" ]; then
-            echo "TAP_TOKEN not set, skipping Homebrew tap update"
-            exit 0
-          fi
           VERSION=${GITHUB_REF#refs/tags/v}
           SHA_DARWIN_ARM64=$(sha256sum dist/dexfinder-darwin-arm64.tar.gz | awk '{print $1}')
           SHA_DARWIN_AMD64=$(sha256sum dist/dexfinder-darwin-amd64.tar.gz | awk '{print $1}')
           SHA_LINUX_AMD64=$(sha256sum dist/dexfinder-linux-amd64.tar.gz | awk '{print $1}')
           SHA_LINUX_ARM64=$(sha256sum dist/dexfinder-linux-arm64.tar.gz | awk '{print $1}')
 
-          cat > /tmp/dexfinder.rb << FORMULA
+          cat > tap/Formula/dexfinder.rb << FORMULA
           class Dexfinder < Formula
             desc "Cross-platform APK/DEX method finder with call chain tracing"
             homepage "https://github.com/JuneLeGency/dexfinder"
@@ -99,20 +133,22 @@ jobs:
             end
 
             def install
-              bin.install Dir["dexfinder-*"].first => "dexfinder"
+              bin.install Dir["dexfinder-{darwin,linux}-*"].fetch(0) => "dexfinder"
+              bin.install "dexfinder-rs"
             end
 
             test do
-              assert_match "dexfinder", shell_output("#{bin}/dexfinder --help 2>&1", 0)
+              assert_equal "dexfinder v#{version}", shell_output("#{bin}/dexfinder --version").strip
+              assert_equal "dexfinder-rs v#{version}", shell_output("#{bin}/dexfinder-rs --version").strip
             end
           end
           FORMULA
 
-          git clone "https://x-access-token:${TAP_TOKEN}@github.com/JuneLeGency/homebrew-tap.git" /tmp/tap
-          cp /tmp/dexfinder.rb /tmp/tap/Formula/dexfinder.rb
-          cd /tmp/tap
+          cd tap
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add Formula/dexfinder.rb
-          git commit -m "Update dexfinder to ${VERSION}" || true
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "Update dexfinder to ${VERSION}"
+            git push
+          fi

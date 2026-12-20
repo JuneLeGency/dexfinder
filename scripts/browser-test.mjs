@@ -53,7 +53,11 @@ async function check(engine) {
     await click("#theme");
     await click("#help");
     await click("#close");
-    await seen("#offline", "离线就绪");
+    // A cold production cache also fetches the Linux kernel and ARM64 CLI.
+    await p
+      .locator("#offline.ready")
+      .waitFor({ timeout: remote ? 150000 : 20000 });
+    assert.equal(await p.locator("#offline").textContent(), "离线就绪");
     console.log(engine.name(), "cache ready");
     await p.waitForFunction(() => !!navigator.serviceWorker.controller);
     if (engine === webkit && srv) {

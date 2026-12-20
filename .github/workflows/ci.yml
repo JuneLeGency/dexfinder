@@ -23,8 +23,15 @@ jobs:
       - name: Build
         run: go build ./cmd/dexfinder/
 
-      - name: Test
-        run: go test ./... -count=1 -race -timeout 120s
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test with checked-in hidden API fixture
+        shell: bash
+        run: |
+          set -eo pipefail
+          cp testdata/test_hidden_apis.csv testdata/hiddenapi-flags.csv
+          go test ./... -json -count=1 -race -timeout 120s | python -X utf8 scripts/go-test-summary.py
 
   lint:
     runs-on: ubuntu-latest
@@ -46,7 +53,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: rustup target add wasm32-unknown-unknown
+      - run: rustup toolchain install 1.93.1 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+      - run: rustup override set 1.93.1
       - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked

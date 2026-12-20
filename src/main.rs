@@ -19,9 +19,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "--depth" => depth = value()?.parse()?,
             "--trace" => trace = true,
             "--stats" => stats = true,
+            "--version" | "-V" => {
+                println!("dexfinder-rs v{}", env!("CARGO_PKG_VERSION"));
+                return Ok(());
+            }
             "--help" | "-h" => {
                 println!(
-                    "dexfinder-rs --dex-file FILE [--stats] [--mapping FILE] [--api-flags CSV]\n  [--query TEXT] [--scope all|method|field|callee|caller|string|table|hidden]\n  [--trace --depth 1..12] [--format text|json]"
+                    "dexfinder-rs --version\ndexfinder-rs --dex-file FILE [--stats] [--mapping FILE] [--api-flags CSV]\n  [--query TEXT] [--scope all|method|field|callee|caller|string|table|hidden]\n  [--trace --depth 1..12] [--format text|json]"
                 );
                 return Ok(());
             }

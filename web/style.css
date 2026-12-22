@@ -1586,3 +1586,13 @@ html:lang(ja) h2 {
     max-width: 78px;
   }
 }
+
+.network .market {
+  display: inline-flex;
+  margin-top: 12px;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

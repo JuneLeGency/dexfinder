@@ -96,6 +96,8 @@ for (const lang of languages) {
   const page = readFileSync("dist/" + lang + "/index.html", "utf8");
   assert(!/\{\{\w+\}\}|@icon\(|@t\(/.test(page));
   assert(page.includes('rel="canonical" href="' + origin + "/" + lang + '/"'));
+  assert(page.includes('data-via="dex_dev"'));
+  assert(page.includes('role=dev&amp;lang=' + (lang === "zh" ? "zh-CN" : lang)));
   assert(existsSync("dist/share-" + lang + ".png"));
   for (const key of Object.keys(words))
     assert(words[key][languages.indexOf(lang)], key + " " + lang);

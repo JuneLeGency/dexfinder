@@ -378,6 +378,11 @@ export const words = {
   step3: ["追踪与导出", "Trace and export", "追跡と出力"],
   step4: ["核验和版本对比", "Verify and compare", "照合と比較"],
   step5: ["离线使用", "Work offline", "オフラインで使う"],
+  market: [
+    "查看市场版本与平板适配线索",
+    "Check store versions and tablet signals",
+    "ストアのバージョンとタブレット対応を確認",
+  ],
   related: [
     "用 LetVR 工具继续处理",
     "Continue with LetVR tools",

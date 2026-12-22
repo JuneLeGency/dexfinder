@@ -45,9 +45,10 @@
     <script type="application/ld+json">
       {{schema}}
     </script>
+    <script defer src="/letvr.js"></script>
     <script type="module" src="/app.js"></script>
   </head>
-  <body>
+  <body data-letvr-site="dexfinder">
     <header>
       <nav>
         <a href="/{{locale}}/" id="brand" class="brand"
@@ -283,6 +284,10 @@ dexfinder --dex-file app.apk --query requestLocationUpdates --trace --depth 4</p
         <h2>@t(related)</h2>
         <p>@t(relatedHint)</p>
         <div class="toolGrid">{{related}}</div>
+        <a class="market" target="_blank" rel="noopener noreferrer" data-via="dex_dev"
+           href="https://apprank.letvr.com/?view=workspace&amp;role=dev&amp;lang={{tag}}">
+          AppRank · @t(market) ↗
+        </a>
         <div class="sisters">{{sisters}}</div>
       </div>
     </section>

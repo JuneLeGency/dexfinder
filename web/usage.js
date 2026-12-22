@@ -1,6 +1,9 @@
 // LetVR event schema v4. Keep this list independent of file metadata, queries and DOM text.
 const features = new Set([
   "page",
+  "dev_apk",
+  "indie_dex",
+  "dex_dev",
   "github_pages",
   "github_repo",
   "shared_demo",
@@ -157,6 +160,8 @@ function emit(event, feature, fields = {}) {
 export function initUsage(locale) {
   if (!view) language = locale; // Keep one reporting locale per page view.
   if (!view) emit("page_viewed", "page");
+  globalThis.letvrSink = (event, slot) => emit(event, slot);
+  globalThis.LetVR?.connect(globalThis.letvrSink);
 }
 export function interact(feature) {
   emit("feature_interacted", feature, {
@@ -219,6 +224,7 @@ export function start(feature) {
         validation_phase: "execution",
       });
     if (result) emit(result, feature, fields);
+    if (outcome === "ok" && feature === "analyze") globalThis.LetVR?.goal("analyze");
   };
 }
 export const privacy = () => ({

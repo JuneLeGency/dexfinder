@@ -59,7 +59,7 @@ for (let attempt = 1; ; attempt++) {
   try {
     await compare("sw.js");
     await Promise.all(
-      ["app.js", "locale.js", "usage.js", "worker.js", "engine_bg.wasm"].map(
+      ["app.js", "locale.js", "usage.js", "letvr.js", "worker.js", "engine_bg.wasm"].map(
         compare,
       ),
     );

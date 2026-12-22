@@ -802,7 +802,7 @@ function translate() {
     node.textContent = t(node.dataset.i);
   for (const node of document.querySelectorAll("[data-aria]"))
     node.setAttribute("aria-label", t(node.dataset.aria));
-  for (const a of document.querySelectorAll(".network a"))
+  for (const a of document.querySelectorAll(".network a[data-dest]"))
     a.href = toolUrl(a.dataset.dest, lang);
   $("brand").href = "/" + lang + "/";
   $("query").placeholder = t("placeholder");
@@ -823,6 +823,7 @@ function translate() {
     if (tree) draw();
   }
   initUsage(lang);
+  window.LetVR?.scan();
 }
 $("language").onchange = (e) => {
   lang = e.target.value;

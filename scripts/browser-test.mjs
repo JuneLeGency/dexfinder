@@ -103,7 +103,11 @@ async function check(engine) {
       await p.waitForFunction(() => !!document.querySelector("#offline.ready"));
       assert.equal(await p.locator("#language").inputValue(), lang);
       assert.equal(await p.locator("article").count(), 6);
-      assert.equal(await p.locator(".network a").count(), 8);
+      assert.equal(await p.locator(".network a[data-dest]").count(), 8);
+      const appRank = new URL(await p.locator("a[data-via=dex_dev]").getAttribute("href"));
+      assert.equal(appRank.origin, "https://apprank.letvr.com");
+      assert.equal(appRank.searchParams.get("role"), "dev");
+      assert.equal(appRank.searchParams.get("lang"), lang === "zh" ? "zh-CN" : lang);
       await layouts(lang);
     }
     await click("#sample");

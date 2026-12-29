@@ -168,6 +168,32 @@ try {
     await p.bringToFront();
     assert.equal(await p.inputValue("#query"), "requestLocationUpdates");
   }
+  await p.locator("#viewNav [data-view-link=hash]").click();
+  const hashLink = p.locator("[data-via=dex_hash]");
+  const [hashTab] = await Promise.all([
+    ctx.waitForEvent("page"),
+    hashLink.click(),
+  ]);
+  await check("dex_hash", "land");
+  assert.equal(count("dex_hash", "goal"), 0);
+  await hashTab.fill("[data-hash] [data-text]", "never-send");
+  await check("dex_hash", "goal");
+  const [certTab] = await Promise.all([
+    ctx.waitForEvent("page"),
+    hashTab.locator("[data-via=hash_cert]").click(),
+  ]);
+  await check("hash_cert", "land");
+  assert.equal(certTab.url(), dex + "/zh/apk-signature/");
+  await certTab.click("#sample");
+  await certTab.locator(".digestLine").first().waitFor();
+  assert.equal(count("hash_cert", "goal"), 0);
+  await certTab.click("#reset");
+  await certTab.setInputFiles("#apk", "testdata/demo-signed.apk");
+  await certTab.click("#start");
+  await check("hash_cert", "goal");
+  await certTab.close();
+  await hashTab.close();
+  await p.bringToFront();
   const report = Object.fromEntries(
     ["dexfinder", "toolbox"].map((site) => [
       site,
@@ -179,13 +205,26 @@ try {
     ]),
   );
   const rows = referralRows(report, "dexfinder").filter((r) =>
-    ["dex_export", "dex_compare", "dex_json", "dex_diff", "dex_indie"].includes(
-      r.slot,
-    ),
+    [
+      "dex_export",
+      "dex_compare",
+      "dex_json",
+      "dex_diff",
+      "dex_indie",
+      "dex_hash",
+      "hash_cert",
+    ].includes(r.slot),
   );
-  assert.equal(rows.length, 5);
+  assert.equal(rows.length, 7);
   for (const r of rows) {
-    for (const stage of ["seen", "click", "land", "goal"])
+    // The return trip opens another DexFinder page. Each page may see a slot once.
+    const seen = events.filter(
+      (e) => e.feature === r.slot && e.event === "ref_seen",
+    );
+    assert(seen.length >= 1);
+    assert.equal(seen.length, new Set(seen.map((e) => e.view_id)).size);
+    assert.equal(r.counts.seen, seen.length);
+    for (const stage of ["click", "land", "goal"])
       assert.equal(r.counts[stage], 1, r.slot + " " + stage);
     console.log(r.slot, "OK: seen, click, land, goal");
   }

@@ -9,6 +9,12 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 cesu8 = "1.1"
+cms = "=0.3.0-rc.2"
+x509-cert = "0.3.1"
+md-5 = "0.11"
+sha1 = "0.11"
+sha2 = "0.11"
+base64 = "0.22"
 apk-info-axml = "=1.0.13"
 apk-info-xml = "=1.0.13"
 serde = { version = "1", features = ["derive"] }

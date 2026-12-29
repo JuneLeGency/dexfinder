@@ -1,3 +1,5 @@
+import { views, pathFor, viewFromPath, preview } from "./tools.js";
+import { renderReport } from "./reports.js";
 import { languages, tags, message, examples, toolUrl } from "./locale.js";
 import {
   initUsage,
@@ -25,12 +27,31 @@ let lang =
   known(navigator.language.split("-")[0]) ||
   "en";
 const t = (key, ...vals) => message(lang, key, ...vals);
+let view = viewFromPath(location.pathname);
+let session = false,
+  meta = null,
+  distribution = null,
+  digests = null,
+  hashWorker = null,
+  report = null;
+const pending = new Set(),
+  problems = new Map(),
+  done = new Map(),
+  used = new Set();
+let reportState = freshState();
+function freshState() {
+  return {
+    rank: "packages",
+    expected: { sign: "", hash: "" },
+    styles: { sign: "colon", hash: "lower" },
+  };
+}
 let cache = "caching",
   isDemo = false,
   example = null,
   elapsed = 0,
   lastPage = null;
-let loadDone, searchDone, traceDone, cliDone;
+let loadDone, searchDone, traceDone, cliDone, pairWorker, pairDone;
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -247,6 +268,24 @@ function busy(state) {
   $("startText").textContent = t(state ? "busy" : "start");
 }
 function reset(clear = true) {
+  session = false;
+  meta = distribution = digests = report = null;
+  for (const end of done.values()) end("cancel");
+  done.clear();
+  used.clear();
+  problems.clear();
+  pending.clear();
+  hashWorker?.terminate();
+  hashWorker = null;
+  pairWorker?.terminate();
+  pairDone?.("cancel");
+  pairWorker = pairDone = null;
+  reportState = freshState();
+  $("toolPanel").replaceChildren();
+  $("work").classList.remove("indexReady");
+  $("viewNav").removeAttribute("data-loaded");
+  $("toolSave").hidden = true;
+
   for (const end of [loadDone, searchDone, traceDone]) end?.("cancel");
   loadDone = searchDone = traceDone = null;
   if (isDemo) {
@@ -343,6 +382,7 @@ for (const btn of document.querySelectorAll("[data-demo]"))
   btn.onclick = () => {
     const item = examples.find((x) => x[0] === btn.dataset.demo);
     interact("demo_" + item[0]);
+    move("find");
     demo(item);
   };
 $("pick").onclick = () => {
@@ -368,7 +408,9 @@ $("share").onclick = $("shareAgain").onclick = async () => {
   const url =
     "https://dexfinder.letvr.com/" +
     lang +
-    "/?demo=" +
+    "/" +
+    (views[view].slug ? views[view].slug + "/" : "") +
+    "?demo=" +
     (example?.[0] || "method") +
     "&from=share";
   try {
@@ -382,7 +424,7 @@ $("share").onclick = $("shareAgain").onclick = async () => {
 };
 $("start").onclick = () => {
   if (files.apk) {
-    loadDone = measure("analyze");
+    loadDone = measure(views[view].feature);
     analyze();
   } else $("apk").click();
 };
@@ -393,39 +435,262 @@ function parseError(msg) {
   if (/limit|too many|exceed|too large/i.test(msg)) return "large";
   return "badInput";
 }
+function stage() {
+  return view === "find" || view === "dex"
+    ? "load"
+    : view === "hash"
+      ? "hash"
+      : "inspect";
+}
+function finishStage(op, outcome = "ok") {
+  pending.delete(op);
+  done.get(op)?.(outcome);
+  done.delete(op);
+  if (stage() === op) showView();
+}
+function toolError(op, key) {
+  problems.set(op, key);
+  finishStage(op, "error");
+  if (stage() === op) notice(t("failed") + " · " + t(key));
+}
+function startHash() {
+  const w = (hashWorker = new Worker("/digest.js", { type: "module" }));
+  const finish = () => {
+    w.terminate();
+    if (hashWorker === w) hashWorker = null;
+  };
+  w.onerror = () => {
+    finish();
+    toolError("hash", "crashed");
+  };
+  w.onmessage = ({ data }) => {
+    if (hashWorker !== w) return;
+    if (data.progress !== undefined) {
+      reportState.progress = data.progress;
+      if (view === "hash" && $("hashProgress"))
+        $("hashProgress").value = data.progress;
+      return;
+    }
+    finish();
+    if (data.error) return toolError("hash", "crashed");
+    digests = data.result;
+    finishStage("hash");
+  };
+  w.postMessage(files.apk);
+}
+function stageAvailable(op) {
+  return op === "load" ? stats : op === "inspect" ? meta : digests;
+}
+function compareCert(file) {
+  if (!file.size || file.size > 512 * 1048576) return notice(t("size"));
+  pairWorker?.terminate();
+  pairDone?.("cancel");
+  pairDone = measure("cert_pair");
+  const w = (pairWorker = new Worker("/worker.js", { type: "module" }));
+  const finish = (other) => {
+    if (pairWorker !== w) return;
+    const key =
+      !other?.signers?.length ||
+      other.unreadable.length ||
+      meta.signing.unreadable.length
+        ? "uncertain"
+        : signatureKey(meta.signing) === signatureKey(other)
+          ? "sameCert"
+          : "changedCert";
+    reportState.comparison = { name: file.name, key };
+    w.terminate();
+    pairWorker = null;
+    pairDone(key === "uncertain" ? "error" : "ok");
+    pairDone = null;
+    if (view === "sign") showView();
+  };
+  const signatureKey = (s) =>
+    s.signers
+      .map((c) => c.fingerprints.sha256)
+      .sort()
+      .join(":");
+  reportState.comparison = { name: file.name, key: "loadingTool" };
+  showView();
+  w.onerror = () => finish();
+  w.onmessage = (e) => finish(e.data.result?.signing);
+  w.postMessage({ op: "inspect", args: { apk: file } });
+}
+function showView() {
+  if (!session) return;
+  const panel = $("toolPanel"),
+    op = stage();
+  const available = stageAvailable(op);
+  const finder = view === "find" && !!stats;
+  $("work").classList.toggle("indexReady", finder);
+  $("toolSave").hidden = view === "find" || !available;
+  $("demoBar").hidden = !isDemo || !finder;
+  $("fileName").textContent = files.apk.name;
+  $("metadata").textContent = [
+    meta?.manifest?.package || stats?.manifest?.package,
+    size(files.apk),
+    stats
+      ? stats.files.filter((file) => !file.embedded).length + " DEX"
+      : meta
+        ? meta.dex + " DEX"
+        : "",
+    stats ? elapsed + " ms" : "",
+    stats?.mapping ? t("mapped", fmt(stats.mapped)) : "",
+    stats && files.flags ? t("flagged") : "",
+  ]
+    .filter(Boolean)
+    .join("  ·  ");
+  panel.hidden = finder;
+  if (finder) return;
+  panel.replaceChildren();
+  if (!available) {
+    const problem = problems.get(op);
+    const box = el("div", undefined, "panel reportBlock");
+    box.append(el("p", t(problem || "loadingTool")));
+    if (op === "hash") {
+      if (problem) {
+        const retry = el("button", t("again"), "reportAction");
+        retry.onclick = () => {
+          problems.delete(op);
+          reportState.progress = 0;
+          used.delete(view);
+          requestView();
+        };
+        box.append(retry);
+      } else {
+        const bar = el("progress");
+        bar.id = "hashProgress";
+        bar.max = 100;
+        bar.value = reportState.progress || 0;
+        const cancel = el("button", t("cancel"), "reportAction");
+        cancel.onclick = () => {
+          hashWorker?.terminate();
+          hashWorker = null;
+          problems.set("hash", "cancelled");
+          finishStage("hash", "cancel");
+        };
+        box.append(bar, cancel);
+      }
+    }
+    if (problem && op !== "hash") {
+      const next = el("button", t("hashTab") + " →", "reportAction");
+      next.onclick = () => move("hash");
+      box.append(next);
+    }
+    panel.append(box);
+    return;
+  }
+  if (
+    view === "sign" &&
+    !isDemo &&
+    !meta.signing.unreadable.length &&
+    meta.signing.signers.length
+  )
+    window.LetVR?.goal("inspect_cert");
+  renderReport({
+    compareCert,
+    view,
+    t,
+    fmt,
+    file: files.apk,
+    meta,
+    stats,
+    distribution,
+    digests,
+    notify: notice,
+    move,
+    state: reportState,
+    lang,
+    save: (value) => {
+      report = value;
+    },
+    goSearch: (name) => {
+      move("find");
+      clearExample();
+      $("scope").value = "method";
+      $("query").value = name;
+      search(0, true);
+    },
+  });
+}
+function requestView() {
+  if (!session) return;
+  const op = stage();
+  if (!used.has(view)) {
+    used.add(view);
+    if (
+      !isDemo &&
+      !loadDone &&
+      !pending.has(op) &&
+      !stageAvailable(op) &&
+      !problems.has(op)
+    )
+      loadDone = measure(views[view].feature);
+  }
+  showView();
+  if (stageAvailable(op) || pending.has(op) || problems.has(op)) return;
+  pending.add(op);
+  if (loadDone) done.set(op, loadDone);
+  loadDone = null;
+  if (op === "hash") {
+    startHash();
+    return;
+  }
+  if (op === "load") started = performance.now();
+  if (!worker) createWorker();
+  worker.postMessage({ op, args: files });
+}
 function analyze() {
-  busy(true);
-  started = performance.now();
+  session = true;
+  busy(false);
+  $("home").hidden = true;
+  $("work").hidden = false;
+  $("viewNav").dataset.loaded = "true";
+  scrollTo(0, 0);
+  requestView();
+}
+function createWorker() {
   worker = new Worker("/worker.js", { type: "module" });
   worker.onerror = () => {
-    for (const end of [loadDone, searchDone, traceDone]) end?.("error");
-    reset(false);
-    notice(t("crashed"));
+    for (const op of ["inspect", "load"])
+      if (pending.has(op)) toolError(op, "crashed");
+    for (const end of [searchDone, traceDone]) end?.("error");
+    worker.terminate();
+    worker = null;
+    if (stats) {
+      stats = null;
+      toolError("load", "crashed");
+    }
   };
   worker.onmessage = ({ data: { op, seq: reply, result, error } }) => {
+    if (op === "inspect" || op === "load") {
+      if (error) {
+        const key =
+          op === "inspect"
+            ? "noArchive"
+            : /No classes/.test(error)
+              ? "noDex"
+              : parseError(error);
+        toolError(op, key);
+        return;
+      }
+      if (op === "inspect") meta = result;
+      else {
+        distribution = result.distribution;
+        elapsed = Math.round(performance.now() - started);
+        overview(result);
+        if (stats.mapping && !stats.mapped) notice(t("noMap"));
+        search();
+      }
+      finishStage(op);
+      return;
+    }
     if (op !== "export" && reply !== seq) return;
     if (op === "export") $("export").disabled = false;
     if (error) {
-      if (op === "load") {
-        loadDone?.("error");
-        reset(false);
-      }
       if (op === "search") searchDone?.("error");
       if (op === "trace") traceDone?.("error");
       notice(t("failed") + " · " + t(parseError(error)));
       return;
-    }
-    if (op === "load") {
-      loadDone?.();
-      loadDone = null;
-      elapsed = Math.round(performance.now() - started);
-      busy(false);
-      $("home").hidden = true;
-      $("work").hidden = false;
-      scrollTo(0, 0);
-      overview(result);
-      if (stats.mapping && !stats.mapped) notice(t("noMap"));
-      search();
     }
     if (op === "search") {
       searchDone?.(result.total ? "ok" : "empty");
@@ -444,22 +709,9 @@ function analyze() {
       action("export");
     }
   };
-  worker.postMessage({ op: "load", args: files, seq: ++seq });
 }
 function overview(info) {
   stats = info;
-  $("demoBar").hidden = !isDemo;
-  $("fileName").textContent = files.apk.name;
-  $("metadata").textContent = [
-    stats.manifest?.package,
-    size(files.apk),
-    stats.files.length + " DEX",
-    elapsed + " ms",
-    stats.mapping ? t("mapped", fmt(stats.mapped)) : "",
-    files.flags ? t("flagged") : "",
-  ]
-    .filter(Boolean)
-    .join("  ·  ");
   $("metrics").replaceChildren();
   for (const [key, scope] of [
     ["classes", "all"],
@@ -865,6 +1117,109 @@ $("privacy").onclick = () => {
     remove,
   );
 };
+function updateView() {
+  const finder = view === "find",
+    path = pathFor(view, lang),
+    base = "https://dexfinder.letvr.com";
+  document.body.dataset.view = view;
+  document.title = t(finder ? "title" : view + "Title");
+  const description = t(finder ? "description" : view + "Intro");
+  for (const [selector, value] of [
+    ['meta[name="description"]', description],
+    ['meta[property="og:description"]', description],
+    ['meta[property="og:title"]', document.title],
+    ['meta[property="og:url"]', base + path],
+    ['meta[property="og:image"]', base + preview(view, lang)],
+  ])
+    document.querySelector(selector).content = value;
+  document.querySelector('link[rel="canonical"]').href = base + path;
+  const schema = document.querySelector('script[type="application/ld+json"]');
+  schema.textContent = JSON.stringify({
+    ...JSON.parse(schema.textContent),
+    name: document.title,
+    description,
+    url: base + path,
+    inLanguage: tags[lang],
+  });
+  for (const n of document.querySelectorAll("[hreflang]")) {
+    const l = n.hreflang.split("-")[0];
+    n.href =
+      base + (l === "x" && finder ? "/" : pathFor(view, known(l) || "en"));
+  }
+  const title = $("heroTitle");
+  title.replaceChildren();
+  if (finder) title.append(t("lead"), el("em", t("accent")), t("tail"));
+  else title.textContent = t(view + "Headline");
+  $("heroIntro").textContent = t(finder ? "intro" : view + "Intro");
+  $("exampleLink").href = finder ? "#examples" : "#toolLearn";
+  $("learnLabel").textContent = t(finder ? "examples" : "detailsGuide");
+  for (const link of document.querySelectorAll("[data-view-link]")) {
+    const id = link.dataset.viewLink;
+    link.href = pathFor(id, lang);
+    if (view === id) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (!finder) {
+    $("intakeTip").textContent = t(view + "Tip");
+    for (const [type, key] of [
+      ["question", "Q"],
+      ["answer", "A"],
+    ])
+      for (const i of [1, 2])
+        $(type + i).textContent = t(view + key + (i === 1 ? "" : "2"));
+  }
+  $("apk").accept =
+    view === "hash"
+      ? ".apk,.zip,.jar,.aar,.dex"
+      : ".apk,.dex,.zip,.aar,.jar,.txt,.csv,.map";
+}
+function move(next, historyChange = true) {
+  if (next === view) return;
+  hideExportTools();
+  $("notice").hidden = true;
+  view = next;
+  if (historyChange) {
+    const url = new URL(location.href);
+    url.pathname = pathFor(view, lang);
+    url.hash = "";
+    url.searchParams.delete("lang");
+    history.pushState(null, "", url);
+    interact("tab_" + view);
+  }
+  updateView();
+  requestView();
+  scrollTo(0, 0);
+}
+document.addEventListener("click", (e) => {
+  const link = e.target.closest("a[data-view-link]");
+  if (
+    !link ||
+    e.button !== 0 ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    e.altKey
+  )
+    return;
+  e.preventDefault();
+  move(link.dataset.viewLink);
+});
+addEventListener("popstate", () => {
+  const nextLang = known(location.pathname.split("/")[1]);
+  if (nextLang && nextLang !== lang) {
+    lang = nextLang;
+    translate();
+  }
+  move(viewFromPath(location.pathname), false);
+});
+$("toolSave").onclick = () => {
+  if (!report) return;
+  download(
+    new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
+    views[view].slug + ".json",
+  );
+  action("save_report");
+};
 function translate() {
   document.documentElement.lang = tags[lang];
   document.title = t("title");
@@ -892,6 +1247,8 @@ function translate() {
     if (lastPage) render(lastPage, true);
     if (tree) draw();
   }
+  updateView();
+  showView();
   initUsage(lang);
 }
 $("language").onchange = (e) => {
@@ -900,7 +1257,7 @@ $("language").onchange = (e) => {
     localStorage.setItem("dexfinder-language", lang);
   } catch {}
   const url = new URL(location.href);
-  url.pathname = "/" + lang + "/";
+  url.pathname = pathFor(view, lang);
   url.searchParams.delete("lang");
   history.replaceState(null, "", url);
   translate();

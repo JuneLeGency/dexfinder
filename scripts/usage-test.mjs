@@ -1,3 +1,4 @@
+import { views, pathFor, preview } from "../web/tools.js";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
@@ -85,8 +86,17 @@ for (const slot of [
 }
 globalThis.letvrSink("ref_click", "never-send-this");
 assert.equal(requests.filter((r) => r.payload.event === "ref_click").length, 6);
+for (const [key, v] of Object.entries(views)) {
+  if (key !== "find") {
+    usage.interact("tab_" + key);
+    usage.start(v.feature)();
+  }
+}
+usage.action("copy_cert", true);
+usage.action("copy_hash", true);
+usage.action("save_report");
 const events = requests.map((r) => r.payload);
-assert.equal(events.filter((e) => e.event === "operation_completed").length, 1);
+assert.equal(events.filter((e) => e.event === "operation_completed").length, 5);
 for (const event of [
   "search_no_results",
   "operation_cancelled",
@@ -160,4 +170,30 @@ for (const lang of languages) {
 console.log(
   "✓ locale pages, demo links, privacy exclusions, v4 events and deletion",
   validate ? "(validated with local collector schema)" : "",
+);
+
+const sitemap = readFileSync("dist/sitemap.xml", "utf8");
+for (const key of Object.keys(views))
+  for (const lang of languages) {
+    const path = pathFor(key, lang),
+      html = readFileSync("dist" + path + "index.html", "utf8");
+    assert(!/\{\{\w+\}\}|@icon\(|@t\(/.test(html));
+    assert(sitemap.includes("<loc>" + origin + path + "</loc>"));
+    assert(html.includes('rel="canonical" href="' + origin + path + '"'));
+    for (const other of languages)
+      assert(html.includes('href="' + origin + pathFor(key, other) + '"'));
+    const schema = JSON.parse(
+      html.match(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+      )[1],
+    );
+    assert.equal(schema.url, origin + path);
+    assert(html.includes(origin + preview(key, lang)));
+    assert(existsSync("dist" + preview(key, lang)));
+    assert(html.includes('data-view="' + key + '"'));
+    if (key !== "find")
+      assert(html.includes(words[key + "Headline"][languages.indexOf(lang)]));
+  }
+console.log(
+  "✓ 15 routes with canonical URLs, alternate languages and structured data",
 );

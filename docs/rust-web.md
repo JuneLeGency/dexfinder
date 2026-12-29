@@ -2,6 +2,24 @@
 
 打开 [dexfinder.letvr.com](https://dexfinder.letvr.com/) 后点击「试用示例」，可查看三个 `requestLocationUpdates` 重载及各自调用链。也可以一次选中 APK、对应版本的 mapping.txt 和可选的 hiddenapi-flags.csv。显示「分析可离线」后可以断网检索。需要离线核验或对比时，先在使用指南中点击「缓存 CLI」，等待「离线就绪」。
 
+## APK 工具
+
+同一标签页内切换工具、语言或使用浏览器后退键，复用已选择的 File 对象，不将本地数据写到 URL。重新导入或刷新会话时释放数据。长按另开标签页时需要重新选择文件。主站和四个新增入口均提供中英日静态页面、canonical、hreflang、独立预览图、WebApplication 结构化数据与 sitemap。
+
+| 工具 | 实现及边界 |
+|---|---|
+| [APK 信息](https://dexfinder.letvr.com/zh/apk-info/) | 解析 AndroidManifest.xml，读取默认配置下的资源名称、版本、SDK、权限、入口、组件数量和 lib/ 的 ABI。资源表读取上限 32 MiB。只预览可解析、最多 1 MiB 的 PNG、WebP、JPEG 图标，XML 自适应图标仅显示引用。 |
+| [签名查询](https://dexfinder.letvr.com/zh/apk-signature/) | V1 按 CMS 签名者标识寻找证书，V2/V3/V3.1 取每个签名者的首张证书。按证书 SHA-256 去重，不把 CA 链或来源戳当应用签名者。可比较另一包的签名证书集合，不作完整性、可信发布者、轮换历史或覆盖安装结论。完整验证请使用 [apksigner](https://developer.android.com/tools/apksigner)。 |
+| [文件摘要](https://dexfinder.letvr.com/zh/apk-hash/) | 独立 Worker 每次读 2 MiB，三种摘要共用一次流式读取。支持取消、重算和本地比较，无需 DEX 和签名。优先对照可信来源的 SHA-256，旧算法用于兼容。 |
+| [DEX 方法数](https://dexfinder.letvr.com/zh/dex-count/) | 复用调用索引。逐文件统计方法 ID、字段 ID、类、定义方法、带代码体的方法、支持的 invoke 调用点与 64K 余量。只汇总标准根 DEX，内嵌项另计。按类和包名列出前 30 名，支持 R8 原名。表项总和包含重复，调用检索显示的不同目标数是另一种口径。 |
+
+### 测试与数据
+
+- `testdata/demo-signed.apk` 由公开测试工程样本加专用演示证书得到。其余三个签名样本只包含测试清单和签名数据，用于没有 DEX 的 V1、V2 和多签名场景。V1 用旧 API 范围测试，不是面向当前设备的发行包。签名私钥不属于构建或发布内容。
+- `npm run build` 后运行 `node scripts/verify-apk.mjs`，在本机使用 Android SDK Build Tools 36.1.0 的 apksigner、aapt2 和 Node 摘要核对 Wasm。可指定自有 APK 路径列表。修改环境变量 ANDROID_HOME、BUILD_TOOLS 可使用已安装的兼容版本。
+- 新增工具复用站群单页统计。按固定工具键查看直接打开、切换、读取、比较、复制与导出。来自 GitHub 或分享的访问仍保留既有来源标记。工具箱哈希页到签名页使用 hash_cert，反向使用 dex_hash。两站之间没有文件或摘要传递，用户需自行选择文件。
+- 在站内切换会保留文件。选择示例替换分析输入。请勿在公开演示中放置生产密钥、内部应用或真实用户数据。
+
 ## 推广、语言和使用统计
 
 - 主页按浏览器语言与访客的选择切换，支持 [中文](https://dexfinder.letvr.com/zh/)、[英文](https://dexfinder.letvr.com/en/)和[日文](https://dexfinder.letvr.com/ja/)。明确指定的路径优先于本机偏好。切换语言保留当前文件和搜索。编辑 `web/locale.js` 后执行 `node scripts/share-cards.mjs` 可重新生成三张分享图。
@@ -24,7 +42,7 @@
 - `src/dex.rs` 读取指令、payload、MUTF-8 和 DEX 表，按方法保留指令偏移。`src/lib.rs` 汇总跨 DEX 引用，使用符号编号记录调用关系。索引保留在 Worker 内，每次只返回当前页 60 条记录和选中目标的调用树。
 - `src/mapping.rs` 按所属类、混淆名、参数及返回类型还原方法和字段。支持数组和重载，忽略带限定类名的内联帧。不会重建完整 R8 内联调用栈，也不解析所有 residualsignature 元数据。匹配类型数只能辅助判断文件是否匹配。
 - `web/verify.js` 使用本地 [unkernel SDK](https://github.com/pithings/unkernel/tree/8c60aa6) 和其内置基础系统，在 Linux ARM64 下运行从本仓库交叉编译的 Go CLI。核验比较方法、字段、代码字符串和引用类型的去重数量。版本对比使用导入包作为新版本。两者使用原始签名，需要 JSPI。无需下载完整 Android 镜像，不执行 APK，不给虚拟机配置网络或持久磁盘。
-- `web/sw.js` 只缓存构建时枚举的资源，含公开测试包、精简 mapping 和本地虚拟机。首次缓存约 1.7 MiB，含约 640 KiB 的 Rust 引擎。兼容 JSPI 的浏览器在首次核验、对比或点击「缓存 CLI」时另存约 17 MiB，CLI 下载失败不影响已缓存的基础分析。用户文件不写入服务端、IndexedDB 或 Cache Storage。重新导入会结束分析线程。清理浏览器站点数据后需要联网重新缓存。
+- `web/sw.js` 只缓存构建时枚举的资源，含公开测试包、精简 mapping 和本地虚拟机。基础分析资源按构建清单缓存，含 Rust 引擎与三语工具页。兼容 JSPI 的浏览器在首次核验、对比或点击「缓存 CLI」时另存约 17 MiB，CLI 下载失败不影响已缓存的基础分析。用户文件不写入服务端、IndexedDB 或 Cache Storage。重新导入会结束分析线程。清理浏览器站点数据后需要联网重新缓存。
 - 支持标准 DEX 035、037 至 040，以及含 classes*.dex 的 APK、ZIP、AAR、JAR。只含 JVM .class 的 JAR 没有可扫描的 DEX。Manifest 为可选的二进制 XML 解析，不解析资源引用。隐藏 API 视图标记 CSV 中的直接受限引用。反射、动态加载和运行时分派可能产生额外调用。Rust 识别 invoke-polymorphic，原 Go 扫描器对这类指令的覆盖范围不同。
 - 主文件上限 512 MiB，最多 128 个 DEX，累计解压后不超过 256 MiB，辅助文件各 128 MiB。CLI 核验或对比的输入包合计最多 128 MiB。设备内存不足时可能提前失败。浏览器调用链最多 500 个节点和 12 层，同一调用者按 DEX 分组并列出次数及首个偏移。JSON 列表导出最多 25,000 项，超出时可缩小查询范围。
 

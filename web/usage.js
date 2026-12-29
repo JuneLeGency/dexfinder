@@ -1,6 +1,26 @@
+import { views, viewFromPath } from "./tools.js";
 // LetVR event schema v4. Keep this list independent of file metadata, queries and DOM text.
 const features = new Set([
   "page",
+  "tab_info",
+  "tab_sign",
+  "tab_hash",
+  "tab_dex",
+  "tab_find",
+  "apk_info",
+  "apk_signature",
+  "apk_hash",
+  "dex_count",
+  "save_report",
+  "copy_info",
+  "copy_cert",
+  "copy_hash",
+  "copy_assetlinks",
+  "dex_hash",
+  "hash_cert",
+  "cert_pair",
+  "compare_cert",
+  "compare_hash",
   "dev_apk",
   "indie_dex",
   "dex_dev",
@@ -99,6 +119,9 @@ function source() {
   }
 }
 const origin = source();
+const landing = viewFromPath(location.pathname || "/");
+const pageFeature =
+  entry === "page" && landing !== "find" ? views[landing].feature : entry;
 let disabled = read(optout) === "yes" || read(legacy) === "no",
   excluded = read(selfTest) === "yes";
 let view,
@@ -135,7 +158,7 @@ function emit(event, feature, fields = {}) {
     return;
   if (!view) {
     view = crypto.randomUUID();
-    emit("page_viewed", entry);
+    emit("page_viewed", pageFeature);
     if (event === "page_viewed") return;
   }
   const payload = {
@@ -233,7 +256,10 @@ export function start(feature) {
         validation_phase: "execution",
       });
     if (result) emit(result, feature, fields);
-    if (outcome === "ok" && feature === "analyze")
+    if (
+      outcome === "ok" &&
+      ["analyze", "apk_info", "apk_signature", "dex_count"].includes(feature)
+    )
       globalThis.LetVR?.goal("analyze");
   };
 }

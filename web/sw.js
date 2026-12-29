@@ -72,7 +72,10 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin || e.request.method !== "GET") return;
   const path = url.pathname
     .replace(/index\.html$/, "")
-    .replace(/^\/(en|zh|ja)$/, "/$1/");
+    .replace(
+      /^\/(en|zh|ja)(\/(?:apk-info|apk-hash|apk-signature|dex-count))?$/,
+      "$&/",
+    );
   if (!assets.includes(path)) return;
   e.respondWith(
     (async () => {

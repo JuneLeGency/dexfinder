@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { pathFor } from "../web/tools.js";
+import { message } from "../web/locale.js";
 import { chromium, webkit } from "playwright";
 import { groups, toolUrl } from "../web/locale.js";
 import { serve } from "./server.mjs";
@@ -314,6 +317,166 @@ async function check(engine) {
       await seen("#matches", "6 项结果");
       await click("#reset");
     }
+    // Full offline navigation across all public landing pages with no user content in URLs.
+    const change = async (key) =>
+      click('#viewNav [data-view-link="' + key + '"]');
+    const screenFit = async (key) => {
+      for (const width of [320, 390, 620, 621, 768, 1280]) {
+        await p.setViewportSize({ width, height: 870 });
+        assert.equal(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+          0,
+          key + " " + width,
+        );
+        if (width === 390 || width === 1280) await screenshot(key + width);
+      }
+    };
+    for (const lang of ["en", "ja", "zh"])
+      for (const key of ["hash", "dex", "info", "sign"]) {
+        const rel = pathFor(key, lang);
+        await p.goto(new URL(rel, url).href);
+        await p.locator("#offline.ready").waitFor();
+        assert.equal(
+          await p
+            .locator("#viewNav [aria-current=page]")
+            .getAttribute("data-view-link"),
+          key,
+        );
+        assert.equal(
+          await p.locator("link[rel=canonical]").getAttribute("href"),
+          "https://dexfinder.letvr.com" + rel,
+        );
+        assert.equal(await p.locator("#language").inputValue(), lang);
+        assert.equal(
+          await p.locator("#heroTitle").textContent(),
+          message(lang, key + "Headline"),
+        );
+        await p.setViewportSize({ width: 320, height: 800 });
+        assert.equal(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+          0,
+        );
+      }
+    await screenFit("sign-home");
+    const sampleBytes = readFileSync("testdata/demo-signed.apk");
+    await p.setInputFiles("#apk", {
+      name: "private-name.apk",
+      mimeType: "application/vnd.android.package-archive",
+      buffer: sampleBytes,
+    });
+    await click("#start");
+    await seen("#toolPanel", "DexFinder Demo A");
+    const signedFingerprint =
+      "a87cde5ad36eb632338e68fc65a5f049fa8b6b2be0403b4273288f22fc4ae706";
+    await p.fill(".digestControls input", signedFingerprint);
+    await seen(".verdict", "一致");
+    await p.selectOption(".digestControls select", "lower");
+    assert.equal(
+      await p.locator(".digestLine code").first().textContent(),
+      signedFingerprint,
+    );
+    if (engine === chromium) {
+      await p.evaluate(() =>
+        Object.defineProperty(navigator.clipboard, "writeText", {
+          value: async (s) => {
+            window.copied = s;
+          },
+          configurable: true,
+        }),
+      );
+      await p.locator(".digestLine button").first().click();
+      assert.equal(await p.evaluate(() => window.copied), signedFingerprint);
+      await p.getByText("复制 App Links 配置", { exact: true }).click();
+      const config = JSON.parse(await p.evaluate(() => window.copied));
+      assert.equal(config[0].target.package_name, "com.test.dexfinder");
+      assert.equal(
+        config[0].target.sha256_cert_fingerprints[0]
+          .replaceAll(":", "")
+          .toLowerCase(),
+        signedFingerprint,
+      );
+    }
+    await p.setInputFiles("#anotherApk", "testdata/v2-only.apk");
+    await seen("#toolPanel", "签名证书集合相同");
+    await p.setInputFiles("#anotherApk", "testdata/multi-signer.apk");
+    await seen("#toolPanel", "签名证书集合不同");
+    await screenFit("sign");
+    await change("info");
+    await seen("#toolPanel", "DexFinderTest");
+    await seen("#toolPanel", "ACCESS_FINE_LOCATION");
+    await screenFit("info");
+    await change("hash");
+    await p.locator(".digestLine").first().waitFor();
+    const hashes = ["sha256", "sha1", "md5"].map((k) =>
+      createHash(k).update(sampleBytes).digest("hex"),
+    );
+    assert.deepEqual(
+      await p.locator(".digestLine code").allTextContents(),
+      hashes,
+    );
+    await p.fill(".digestControls input", signedFingerprint);
+    await seen(".verdict", "不一致");
+    await p.fill(
+      ".digestControls input",
+      hashes[1].toUpperCase().match(/../g).join(":"),
+    );
+    await seen(".verdict.success", "SHA-1");
+    await screenFit("hash");
+    await p.selectOption("#language", "ja");
+    await seen(".verdict.success", "SHA-1");
+    assert.equal(new URL(p.url()).pathname, "/ja/apk-hash/");
+    await change("dex");
+    await seen("#toolPanel", "6,449");
+    await seen("#toolPanel", "4,155");
+    await seen("#toolPanel", "18,580");
+    await screenFit("dex");
+    await p.selectOption("#language", "en");
+    await screenFit("en-dex");
+    if (engine === chromium) {
+      const [download] = await Promise.all([
+        p.waitForEvent("download"),
+        click("#toolSave"),
+      ]);
+      const report = JSON.parse(readFileSync(await download.path()));
+      assert.equal(report.files[0].methods_with_code, 3951);
+    }
+    await change("find");
+    await p.fill("#query", "requestLocationUpdates");
+    await seen("#matches", "Results · 3");
+    await change("sign");
+    await seen(".verdict", "Match");
+    assert.equal(
+      await p.locator("#fileName").textContent(),
+      "private-name.apk",
+    );
+    assert(
+      !p.url().includes("private-name") && !p.url().includes("requestLocation"),
+    );
+    await p.goBack();
+    assert.equal(
+      await p.locator("#query").inputValue(),
+      "requestLocationUpdates",
+    );
+    await change("sign");
+    await p.selectOption("#language", "zh");
+    await click("#reset");
+    await p.setInputFiles("#apk", "testdata/test.apk");
+    await click("#start");
+    await seen("#toolPanel", "未发现支持的签名者证书");
+    await click("#reset");
+    await p.setInputFiles("#apk", "testdata/multi-signer.apk");
+    await click("#start");
+    await seen("#toolPanel", "DexFinder Demo B");
+    await change("dex");
+    await seen("#toolPanel", "没有可统计");
+    await change("hash");
+    await p.locator(".digestLine").first().waitFor();
+    await click("#reset");
+    await change("find");
     await p.setInputFiles("#apk", {
       name: "broken.apk",
       mimeType: "application/octet-stream",

@@ -1,5 +1,8 @@
 mod dex;
+pub mod hashes;
 mod mapping;
+pub mod package;
+mod signing;
 
 use mapping::Mapping;
 use serde::Serialize;
@@ -23,12 +26,21 @@ enum Kind {
     String,
 }
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 struct DexFile {
     name: String,
     classes: usize,
     bytes: usize,
-    methods: usize,
+    methods: usize, // Legacy name for the method_ids table length.
+    method_ids: usize,
+    field_ids: usize,
+    defined_methods: usize,
+    methods_with_code: usize,
+    invoke_sites: usize,
+    embedded: bool,
+    version: String,
+    #[serde(skip)]
+    by_class: Vec<(Rc<str>, usize)>,
 }
 struct Site {
     caller: u32,
@@ -93,7 +105,7 @@ impl Index {
         if entries.len() > 128 {
             return Err("Too many DEX files (max 128)".into());
         }
-        entries.sort();
+        entries.sort_by_key(|path| package::dex_number(path).unwrap_or(u32::MAX));
         let mut remaining = 256 * MIB;
         let mut buffer = vec![];
         for entry in entries {
@@ -110,25 +122,7 @@ impl Index {
                 .ok_or("DEX data exceeds 256 MiB")?;
             dex::scan(&buffer, &entry, self).map_err(|e| format!("{entry}: {e}"))?;
         }
-        if let Ok(file) = zip.by_name("AndroidManifest.xml") {
-            buffer.clear();
-            if file
-                .take(4 * MIB as u64 + 1)
-                .read_to_end(&mut buffer)
-                .is_ok()
-                && buffer.len() <= 4 * MIB
-                && let Ok(xml) = apk_info_axml::AXML::new(&mut buffer.as_slice(), None)
-            {
-                let attr = |tag, key| xml.get_attribute_value(tag, key, None);
-                let permissions: Vec<_> = xml
-                    .root
-                    .descendants()
-                    .filter(|e| e.name().starts_with("uses-permission"))
-                    .filter_map(|e| e.attr("name"))
-                    .collect();
-                self.manifest = json!({"package":attr("manifest","package"),"version":attr("manifest","versionName"),"min":attr("uses-sdk","minSdkVersion"),"target":attr("uses-sdk","targetSdkVersion"),"permissions":permissions,"activities":xml.get_main_activities().collect::<Vec<_>>()});
-            }
-        }
+        self.manifest = package::manifest(&mut zip, false).unwrap_or(Value::Null);
         Ok(())
     }
     fn flags(&mut self, csv: &str) -> Result<()> {
@@ -358,6 +352,29 @@ impl Index {
             .collect();
         json!({"summary":self.stats(),"results":rows})
     }
+    pub fn breakdown(&self) -> Value {
+        let mut packages: HashMap<String, usize> = HashMap::new();
+        let mut classes: HashMap<String, usize> = HashMap::new();
+        for file in self.files.iter().filter(|f| !f.embedded) {
+            for (descriptor, n) in &file.by_class {
+                let raw = descriptor
+                    .strip_prefix('L')
+                    .unwrap_or(descriptor)
+                    .trim_end_matches(';')
+                    .replace('/', ".");
+                let name = self.mapping.classes.get(&raw).unwrap_or(&raw);
+                let package = name.rsplit_once('.').map_or("", |(p, _)| p);
+                *packages.entry(package.to_owned()).or_default() += n;
+                *classes.entry(name.clone()).or_default() += n;
+            }
+        }
+        fn largest(mut items: Vec<(String, usize)>) -> Vec<(String, usize)> {
+            items.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            items.truncate(30);
+            items
+        }
+        json!({"packages":largest(packages.into_iter().collect()),"classes":largest(classes.into_iter().collect())})
+    }
     pub fn stats(&self) -> Value {
         json!({"files":self.files,"manifest":self.manifest,"classes":self.files.iter().map(|f|f.classes).sum::<usize>(),
         "types":self.types.len(),"methods":self.counts[0],"fields":self.counts[1],"strings":self.counts[2],
@@ -374,6 +391,9 @@ impl Index {
     }
     pub fn summary(&self) -> String {
         self.stats().to_string()
+    }
+    pub fn distribution(&self) -> String {
+        self.breakdown().to_string()
     }
     pub fn search(&self, q: &str, scope: &str, offset: usize) -> Result<String> {
         let ids = self.query(q, scope)?;
@@ -413,6 +433,7 @@ mod tests {
             bytes: 0,
             methods: 3,
             classes: 1,
+            ..Default::default()
         });
         let a = index.intern(Kind::Method, "LA;->a()V");
         let b = index.intern(Kind::Method, "LA;->b()V");

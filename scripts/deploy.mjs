@@ -59,13 +59,23 @@ for (let attempt = 1; ; attempt++) {
   try {
     await compare("sw.js");
     await Promise.all(
-      ["app.js", "locale.js", "usage.js", "letvr.js", "worker.js", "engine_bg.wasm"].map(
-        compare,
-      ),
+      [
+        "app.js",
+        "locale.js",
+        "usage.js",
+        "letvr.js",
+        "worker.js",
+        "engine_bg.wasm",
+        "tools.css",
+        "tools.js",
+        "reports.js",
+        "digest.js",
+        "sitemap.xml",
+      ].map(compare),
     );
     break;
   } catch (err) {
-    if (attempt === 10) throw err;
+    if (attempt === 20) throw err;
     console.warn(err.message, "Retrying after 5 seconds.");
     await delay(5000);
   }

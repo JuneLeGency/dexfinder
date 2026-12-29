@@ -1,7 +1,9 @@
+import { toolWords } from "./tools.js";
 // One row per message. Keep the three translations together for review.
 export const languages = ["zh", "en", "ja"];
 export const tags = { zh: "zh-CN", en: "en", ja: "ja" };
 export const words = {
+  ...toolWords,
   title: [
     "DexFinder · APK 离线分析与 DEX 调用链查询",
     "DexFinder · Offline APK Analyzer & DEX Call Explorer",

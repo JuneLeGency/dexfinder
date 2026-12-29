@@ -10,23 +10,19 @@
     <link
       rel="alternate"
       hreflang="zh-Hans"
-      href="https://dexfinder.letvr.com/zh/"
+      href="https://dexfinder.letvr.com/zh/{{suffix}}"
     />
     <link
       rel="alternate"
       hreflang="en"
-      href="https://dexfinder.letvr.com/en/"
+      href="https://dexfinder.letvr.com/en/{{suffix}}"
     />
     <link
       rel="alternate"
       hreflang="ja"
-      href="https://dexfinder.letvr.com/ja/"
+      href="https://dexfinder.letvr.com/ja/{{suffix}}"
     />
-    <link
-      rel="alternate"
-      hreflang="x-default"
-      href="https://dexfinder.letvr.com/"
-    />
+    <link rel="alternate" hreflang="x-default" href="{{defaultUrl}}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DexFinder" />
     <meta property="og:title" content="{{title}}" />
@@ -34,13 +30,14 @@
     <meta property="og:url" content="{{url}}" />
     <meta
       property="og:image"
-      content="https://dexfinder.letvr.com/share-{{locale}}.png"
+      content="https://dexfinder.letvr.com{{preview}}"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/tools.css" />
     <link rel="manifest" href="/{{locale}}/site.webmanifest" />
     <script type="application/ld+json">
       {{schema}}
@@ -48,7 +45,7 @@
     <script defer src="/letvr.js"></script>
     <script type="module" src="/app.js"></script>
   </head>
-  <body data-letvr-site="dexfinder">
+  <body data-letvr-site="dexfinder" data-view="{{view}}">
     <header>
       <nav>
         <a href="/{{locale}}/" id="brand" class="brand"
@@ -84,17 +81,25 @@
         </button>
       </nav>
     </header>
+    <nav
+      class="viewNav"
+      id="viewNav"
+      data-aria="navTitle"
+      aria-label="{{navTitle}}"
+    >
+      {{navLinks}}
+    </nav>
     <main id="home">
       <section class="intro">
         <div>
           <div class="eyebrow"><i></i> ANDROID &nbsp;/&nbsp; DEX EXPLORER</div>
-          <h1>@t(lead)<em data-i="accent">{{accent}}</em>@t(tail)</h1>
-          <p>@t(intro)</p>
+          <h1 id="heroTitle">{{hero}}</h1>
+          <p id="heroIntro">{{summary}}</p>
           <div class="quick">
             <button id="sample" class="primary">
               @icon(circle-play) @t(try)</button
-            ><a href="#examples" id="exampleLink"
-              >@t(examples) @icon(arrow-down)</a
+            ><a href="{{learnLink}}" id="exampleLink"
+              ><span id="learnLabel">{{learnLabel}}</span> @icon(arrow-down)</a
             >
           </div>
         </div>
@@ -115,6 +120,10 @@
               @icon(arrow-up-right)</span
             >
           </button>
+          <div class="quickTips">
+            <b>@t(switchHint)</b>
+            <p id="intakeTip">{{tip}}</p>
+          </div>
           <div class="options">
             <div class="opt">
               <button id="mappingBtn">
@@ -180,16 +189,25 @@
       <div class="toolbar">
         <button id="reset">@icon(arrow-left) @t(reset)</button
         ><span class="grow"></span>
-        <button id="manifest">@icon(package-open) @t(manifest)</button
-        ><button id="verify">@icon(terminal) @t(verify)</button>
-        <button id="compare">@icon(git-compare-arrows) @t(compare)</button
+        <button id="manifest" class="finderOnly">
+          @icon(package-open) @t(manifest)</button
+        ><button id="verify" class="finderOnly">
+          @icon(terminal) @t(verify)
+        </button>
+        <button id="compare" class="finderOnly">
+          @icon(git-compare-arrows) @t(compare)</button
         ><input
           hidden
           type="file"
           id="previous"
           accept=".apk,.dex,.jar,.aar,.zip"
         />
-        <button id="export" class="primary">@icon(download) @t(export)</button>
+        <button id="export" class="primary finderOnly">
+          @icon(download) @t(export)
+        </button>
+        <button id="toolSave" class="primary" hidden>
+          @icon(download) @t(export)
+        </button>
       </div>
       <aside id="exportTools" hidden aria-live="polite">
         <div>
@@ -204,13 +222,14 @@
         <h2 id="fileName"></h2>
         <p id="metadata"></p>
       </div>
+      <section id="toolPanel" aria-live="polite"></section>
       <div id="demoBar" hidden>
         @icon(lightbulb) @t(demoHint)<button id="shareAgain">
           @icon(share-2) @t(share)
         </button>
       </div>
       <div class="metrics" id="metrics"></div>
-      <section class="panel explorer">
+      <section class="panel explorer finderOnly">
         <div class="search">
           @icon(search)<input
             type="search"
@@ -261,6 +280,16 @@
         </div>
       </section>
     </main>
+    <section id="toolLearn" class="learn" aria-labelledby="toolLearnTitle">
+      <h2 id="toolLearnTitle">@t(detailsGuide)</h2>
+      <div class="panel">
+        <h3 id="question1">{{question1}}</h3>
+        <p id="answer1">{{answer1}}</p>
+        <h3 id="question2">{{question2}}</h3>
+        <p id="answer2">{{answer2}}</p>
+      </div>
+      <div class="crossTools">{{navLinks}}</div>
+    </section>
     <section
       class="network"
       id="tools"

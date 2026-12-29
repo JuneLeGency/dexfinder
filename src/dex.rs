@@ -198,11 +198,20 @@ pub fn scan(data: &[u8], name: &str, index: &mut Index) -> Result<()> {
     let fields = members(80, Kind::Field)?;
     let methods = members(88, Kind::Method)?;
     let dex = index.files.len();
-    let mut classes = 0;
+    let mut file = crate::DexFile {
+        name: name.into(),
+        bytes: data.len(),
+        methods: methods.len(),
+        method_ids: methods.len(),
+        field_ids: fields.len(),
+        embedded: crate::package::dex_number(name).is_none(),
+        version: String::from_utf8_lossy(&data[4..7]).into_owned(),
+        ..Default::default()
+    };
     let mut seen = HashSet::new();
     for pos in b.table(96, 32)? {
-        at(&types, b.u32(pos)?)?;
-        classes += 1;
+        let class = at(&types, b.u32(pos)?)?;
+        file.classes += 1;
         let mut off = b.u32(pos + 24)?;
         if off == 0 {
             continue;
@@ -222,6 +231,10 @@ pub fn scan(data: &[u8], name: &str, index: &mut Index) -> Result<()> {
             }
         }
         charge(sf + ifields + direct + virt)?;
+        file.defined_methods += direct + virt;
+        if direct + virt > 0 {
+            file.by_class.push((class.clone(), direct + virt));
+        }
         for _ in 0..sf + ifields {
             b.leb(&mut off)?;
             b.leb(&mut off)?;
@@ -236,6 +249,7 @@ pub fn scan(data: &[u8], name: &str, index: &mut Index) -> Result<()> {
                 if code == 0 {
                     continue;
                 }
+                file.methods_with_code += 1;
                 b.slice(code, 16)?;
                 let size = b.u32(code + 12)?.checked_mul(2).ok_or(BAD)?;
                 charge(size)?;
@@ -248,6 +262,9 @@ pub fn scan(data: &[u8], name: &str, index: &mut Index) -> Result<()> {
                         },
                         i,
                     )?;
+                    if kind == Kind::Method {
+                        file.invoke_sites += 1;
+                    }
                     index.symbols[id as usize].sites.push(Site {
                         caller,
                         dex: dex as u32,
@@ -258,12 +275,7 @@ pub fn scan(data: &[u8], name: &str, index: &mut Index) -> Result<()> {
             }
         }
     }
-    index.files.push(crate::DexFile {
-        name: name.into(),
-        classes,
-        bytes: data.len(),
-        methods: methods.len(),
-    });
+    index.files.push(file);
     Ok(())
 }
 #[cfg(test)]

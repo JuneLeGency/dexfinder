@@ -73,7 +73,7 @@ self.addEventListener("fetch", (e) => {
   const path = url.pathname
     .replace(/index\.html$/, "")
     .replace(
-      /^\/(en|zh|ja)(\/(?:apk-info|apk-hash|apk-signature|dex-count))?$/,
+      /^\/(en|zh|ja)(\/(?:apk-info|apk-hash|apk-signature|dex-count|so-analyzer|16kb-check|apk-size))?$/,
       "$&/",
     );
   if (!assets.includes(path)) return;

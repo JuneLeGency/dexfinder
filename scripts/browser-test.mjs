@@ -334,7 +334,15 @@ async function check(engine) {
       }
     };
     for (const lang of ["en", "ja", "zh"])
-      for (const key of ["hash", "dex", "info", "sign"]) {
+      for (const key of [
+        "hash",
+        "dex",
+        "so",
+        "align",
+        "weight",
+        "info",
+        "sign",
+      ]) {
         const rel = pathFor(key, lang);
         await p.goto(new URL(rel, url).href);
         await p.locator("#offline.ready").waitFor();
@@ -362,6 +370,72 @@ async function check(engine) {
         );
       }
     await screenFit("sign-home");
+    await change("so");
+    await click("#sample");
+    await seen(".library", "libmodern.so");
+    assert.equal(await p.locator(".library").count(), 4);
+    await p.selectOption(".fileFilters select", "arm64-v8a");
+    assert.equal(await p.locator(".library").count(), 2);
+    await p
+      .locator("summary")
+      .filter({ hasText: "libmodern.so" })
+      .first()
+      .click();
+    await seen(".elfData", "libc.so");
+    await screenFit("so");
+    await change("align");
+    await seen(".library", "extractNativeLibs=false");
+    assert.equal(await p.locator(".library[data-status=fail]").count(), 2);
+    await click(".fileFilters button");
+    assert.equal(await p.locator(".library").count(), 2);
+    await p
+      .locator("summary")
+      .filter({ hasText: "liblegacy.so" })
+      .first()
+      .click();
+    await seen(".elfData", "0x1000");
+    await screenFit("align");
+    await change("weight");
+    const bars = p.locator(".sizeBars .sizeBar");
+    assert((await bars.count()) > 1);
+    assert.match(await bars.first().innerText(), /资源/);
+    await bars.filter({ hasText: "DEX" }).click();
+    await seen(".fileName", "classes.dex");
+    await p.selectOption(".fileFilters select", "");
+    await click('[data-basis="expanded"]');
+    assert.match(await bars.first().innerText(), /DEX/);
+    await p.fill(".fileFilters input", "strings");
+    await seen(".fileName", "strings-copy.txt");
+    await p
+      .locator("#toolPanel details summary")
+      .filter({ hasText: "strings" })
+      .first()
+      .click();
+    await screenFit("weight");
+    if (engine === chromium) {
+      const [download] = await Promise.all([
+        p.waitForEvent("download"),
+        click("#toolSave"),
+      ]);
+      const data = JSON.parse(readFileSync(await download.path()));
+      assert.equal(
+        data.payload.packed + data.overhead,
+        readFileSync("testdata/native-demo.apk").length,
+      );
+      assert.equal(data.libraries.length, 4);
+      assert.equal(data.status, "fail");
+      assert(data.duplicates.length);
+    }
+    await change("so");
+    assert.equal(
+      await p.locator(".fileFilters select").inputValue(),
+      "arm64-v8a",
+    );
+    await p.selectOption("#language", "ja");
+    await seen("#toolPanel", message("ja", "libList"));
+    await p.selectOption("#language", "zh");
+    await click("#reset");
+    await change("sign");
     const sampleBytes = readFileSync("testdata/demo-signed.apk");
     await p.setInputFiles("#apk", {
       name: "private-name.apk",
@@ -436,6 +510,13 @@ async function check(engine) {
     await screenFit("dex");
     await p.selectOption("#language", "en");
     await screenFit("en-dex");
+    await change("align");
+    await seen("#toolPanel", message("en", "noLibs"));
+    await change("weight");
+    await seen(".fileName", "classes.dex");
+    await change("so");
+    await seen("#toolPanel", message("en", "noLibs"));
+    await change("dex");
     if (engine === chromium) {
       const [download] = await Promise.all([
         p.waitForEvent("download"),

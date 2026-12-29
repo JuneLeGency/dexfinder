@@ -1,3 +1,4 @@
+import { layoutWords } from "./layout-copy.js";
 // Static entry pages and the live in-memory workspace use the same route registry.
 export const views = {
   find: { slug: "", icon: "scan-search", feature: "analyze" },
@@ -9,6 +10,24 @@ export const views = {
   },
   hash: { slug: "apk-hash", icon: "fingerprint", feature: "apk_hash" },
   dex: { slug: "dex-count", icon: "chart-column", feature: "dex_count" },
+  so: {
+    slug: "so-analyzer",
+    icon: "boxes",
+    feature: "so_analysis",
+    layout: true,
+  },
+  align: {
+    slug: "16kb-check",
+    icon: "panels-top-left",
+    feature: "page_16k",
+    layout: true,
+  },
+  weight: {
+    slug: "apk-size",
+    icon: "chart-pie",
+    feature: "apk_size",
+    layout: true,
+  },
 };
 export const pathFor = (id, lang) =>
   "/" + lang + "/" + (views[id].slug ? views[id].slug + "/" : "");
@@ -18,6 +37,7 @@ export const viewFromPath = (path) =>
 export const preview = (id, lang) =>
   "/share-" + (id === "find" ? "" : id + "-") + lang + ".png";
 export const toolWords = {
+  ...layoutWords,
   infoPreview: [
     "包名、版本、SDK、权限和原生库架构",
     "Package ID, version, SDK levels, permissions and native ABIs",

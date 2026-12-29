@@ -29,6 +29,7 @@ let lang =
 const t = (key, ...vals) => message(lang, key, ...vals);
 let view = viewFromPath(location.pathname);
 let session = false,
+  layout = null,
   meta = null,
   distribution = null,
   digests = null,
@@ -269,7 +270,7 @@ function busy(state) {
 }
 function reset(clear = true) {
   session = false;
-  meta = distribution = digests = report = null;
+  layout = meta = distribution = digests = report = null;
   for (const end of done.values()) end("cancel");
   done.clear();
   used.clear();
@@ -436,6 +437,7 @@ function parseError(msg) {
   return "badInput";
 }
 function stage() {
+  if (views[view].layout) return "layout";
   return view === "find" || view === "dex"
     ? "load"
     : view === "hash"
@@ -479,6 +481,7 @@ function startHash() {
   w.postMessage(files.apk);
 }
 function stageAvailable(op) {
+  if (op === "layout") return layout;
   return op === "load" ? stats : op === "inspect" ? meta : digests;
 }
 function compareCert(file) {
@@ -586,7 +589,14 @@ function showView() {
     meta.signing.signers.length
   )
     window.LetVR?.goal("inspect_cert");
+  if (
+    view === "align" &&
+    !isDemo &&
+    layout.libraries.some((l) => l.status === "pass" || l.status === "fail")
+  )
+    window.LetVR?.goal("inspect_16k");
   renderReport({
+    layout,
     compareCert,
     view,
     t,
@@ -651,7 +661,7 @@ function analyze() {
 function createWorker() {
   worker = new Worker("/worker.js", { type: "module" });
   worker.onerror = () => {
-    for (const op of ["inspect", "load"])
+    for (const op of ["inspect", "load", "layout"])
       if (pending.has(op)) toolError(op, "crashed");
     for (const end of [searchDone, traceDone]) end?.("error");
     worker.terminate();
@@ -662,10 +672,10 @@ function createWorker() {
     }
   };
   worker.onmessage = ({ data: { op, seq: reply, result, error } }) => {
-    if (op === "inspect" || op === "load") {
+    if (["inspect", "load", "layout"].includes(op)) {
       if (error) {
         const key =
-          op === "inspect"
+          op !== "load" && !/limit/.test(error)
             ? "noArchive"
             : /No classes/.test(error)
               ? "noDex"
@@ -673,7 +683,8 @@ function createWorker() {
         toolError(op, key);
         return;
       }
-      if (op === "inspect") meta = result;
+      if (op === "layout") layout = result;
+      else if (op === "inspect") meta = result;
       else {
         distribution = result.distribution;
         elapsed = Math.round(performance.now() - started);

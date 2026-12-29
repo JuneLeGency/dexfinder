@@ -2,7 +2,7 @@
 .viewNav,
 .crossTools {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   width: min(1016px, 92%);
   margin: 18px auto 0;
   gap: 4px;
@@ -50,7 +50,7 @@ body:not([data-view="find"]) .learning,
 #work:not([hidden]) ~ #toolLearn {
   display: none;
 }
-body:is([data-view="info"], [data-view="hash"], [data-view="sign"]) .options {
+body:not([data-view="find"], [data-view="dex"]) .options {
   display: none;
 }
 .quickTips {
@@ -324,6 +324,12 @@ body[data-view="dex"] .quickTips {
 .relatedViews {
   justify-content: center;
 }
+@media (max-width: 1000px) {
+  .viewNav,
+  .crossTools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @media (max-width: 820px) {
   .viewNav a,
   .crossTools a {
@@ -442,5 +448,181 @@ body[data-view="dex"] .quickTips {
 @media (max-width: 1000px) {
   .dexTotals {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.layoutLine,
+.layoutTotals,
+.sizeBar,
+.library summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  min-width: 0;
+}
+.layoutLine {
+  margin: 10px 0;
+}
+.layoutLine > *,
+.sizeBar > *,
+.library summary > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.layoutTotals {
+  margin: 16px 0;
+  gap: 8px;
+}
+.layoutTotals div {
+  flex: 1 0 120px;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px;
+}
+.layoutTotals strong {
+  display: block;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.layoutLine small,
+.layoutTotals small,
+.sizeBar small,
+.library small {
+  color: var(--sub);
+  font-size: 13px;
+}
+.fileFilters :is(input, select) {
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+  background: var(--bg);
+  border-radius: 9px;
+  max-width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+.fileFilters input {
+  flex: 1 1 180px;
+}
+.layoutLine .reportAction[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--panel);
+}
+.layoutList > *,
+.library {
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+  margin: 0;
+}
+.fileName {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+.fileName small {
+  display: block;
+}
+.fileValues .layoutLine {
+  margin: 0;
+  justify-content: space-between;
+}
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+.fileValues .basis {
+  color: var(--accent);
+  font-weight: 700;
+}
+.sizeBars {
+  margin: 14px 0;
+}
+.sizeBar {
+  display: grid;
+  width: 100%;
+  padding: 10px 6px;
+  grid-template-columns: minmax(155px, 1fr) 2fr 100px 60px;
+  text-align: left;
+  border-radius: 7px;
+}
+button.sizeBar:hover,
+.library summary:hover {
+  background: var(--drop);
+}
+#toolPanel .sizeBar progress {
+  margin: 3px 0;
+  height: 10px;
+}
+.sizeBar :is(code, small) {
+  text-align: right;
+}
+.library {
+  overflow-wrap: anywhere;
+}
+.library summary {
+  cursor: pointer;
+  padding: 7px;
+  border-radius: 6px;
+}
+.library summary::before {
+  content: "›";
+  color: var(--accent);
+  font-weight: 700;
+}
+.library[open] summary::before {
+  transform: rotate(90deg);
+}
+.library summary code {
+  flex: 1 1 200px;
+  font-weight: 650;
+}
+.library summary small {
+  flex-basis: 100%;
+}
+.elfData {
+  padding: 8px 14px;
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.elfData code {
+  flex: 1 1 280px;
+}
+.statusTag {
+  font-size: 13px;
+  color: var(--sub);
+}
+[data-status="pass"] :is(.statusTag, h3) {
+  color: var(--accent);
+}
+[data-status="fail"] :is(.statusTag, h3) {
+  color: #b64218;
+}
+.dark [data-status="fail"] :is(.statusTag, h3) {
+  color: #ffb28e;
+}
+@media (max-width: 700px) {
+  .sizeBar {
+    grid-template-columns: 1fr auto 55px;
+    gap: 4px 8px;
+    font-size: 13px;
+  }
+  .sizeBar progress {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .layoutTotals div {
+    flex: 1 0 44%;
+    padding: 9px;
+  }
+  .layoutTotals strong {
+    font-size: 16px;
+  }
+  .fileValues {
+    flex: 1 1 100%;
+  }
+  .fileFilters input {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .layoutLine {
+    gap: 8px;
   }
 }

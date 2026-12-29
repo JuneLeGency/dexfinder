@@ -47,7 +47,7 @@ for (const file of ["THIRD-PARTY.md", "LICENSE", "LICENSE-MIT"])
   copy("node_modules/unkernel/" + file, "vm/" + file + ".txt");
 copy("LICENSE", "license.txt");
 copy("node_modules/lucide-static/LICENSE", "icons.txt");
-copy("testdata/demo-signed.apk", "sample.bin");
+copy("testdata/native-demo.apk", "sample.bin");
 copy("testdata/test_mapping_slim.txt", "sample.txt");
 run(
   "go",

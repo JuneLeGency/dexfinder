@@ -56,7 +56,7 @@ pub(crate) fn manifest(zip: &mut Archive, resolve: bool) -> Option<Value> {
       "versionCode":attr("manifest","versionCode"),"min":attr("uses-sdk","minSdkVersion"),
       "target":attr("uses-sdk","targetSdkVersion"),"compile":attr("manifest","compileSdkVersion"),
       "label":app("label"),"icon":app("icon"),"debuggable":app("debuggable"),
-      "allowBackup":app("allowBackup"),"split":attr("manifest","split"),
+      "allowBackup":app("allowBackup"),"extractNativeLibs":app("extractNativeLibs"),"split":attr("manifest","split"),
       "permissions":permissions,"activities":xml.get_main_activities().collect::<Vec<_>>(),
       "components":components
     }))
@@ -145,6 +145,9 @@ impl Package {
     }
     pub fn inspect(&self) -> Result<String> {
         Ok(inspect(&self.bytes)?.to_string())
+    }
+    pub fn layout(&self) -> Result<String> {
+        serde_json::to_string(&crate::layout::analyze(&self.bytes)?).map_err(|e| e.to_string())
     }
     pub fn index(&self, mapping: &str, flags: &str) -> Result<crate::Index> {
         crate::Index::load(&self.bytes, mapping, flags)

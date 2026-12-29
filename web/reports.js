@@ -1,3 +1,5 @@
+import { views } from "./tools.js";
+import { renderLayout } from "./layout-report.js";
 import { action, interact } from "./usage.js";
 const algos = [
   ["sha256", "SHA-256"],
@@ -376,8 +378,10 @@ export function renderReport(context) {
       note(t("embedded", stats.files.length - root.length));
     report = { files: stats.files, distribution };
   }
+  if (views[view].layout)
+    report = renderLayout({ ...context, node, button, block, next });
   const more = node("div", "relatedViews");
-  for (const key of ["info", "sign", "hash", "dex", "find"])
+  for (const key of Object.keys(views))
     if (view !== key) more.append(next(key));
   panel.append(more);
   save(report);

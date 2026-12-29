@@ -12,6 +12,7 @@ try {
   for (const key of Object.keys(views))
     for (const lang of languages) {
       const t = (k) => message(lang, k);
+      if (process.argv.includes("--layout") && !views[key].layout) continue;
       if (key === "find" && process.argv.includes("--tools")) continue;
       const title =
         key === "find"

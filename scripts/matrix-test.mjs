@@ -53,7 +53,7 @@ try {
       if (
         !validateEvent(data, origin, pages) ||
         req.headers().referer ||
-        /never-send|com\.test\.dexfinder|LocationManager|\.apk|\.txt/.test(
+        /never-send|libmodern|liblegacy|arm64-v8a|com\.test\.dexfinder|LocationManager|\.apk|\.txt/.test(
           req.postData(),
         )
       )
@@ -138,6 +138,54 @@ try {
       events.find((e) => e.feature === slot && e.event === "ref_click").view_id,
     );
     if (id === "indie") {
+      const slot16 = target.locator("[data-via=indie_16k]");
+      await slot16.scrollIntoViewIfNeeded();
+      await check("indie_16k", "seen");
+      const [tab] = await Promise.all([
+        ctx.waitForEvent("page"),
+        slot16.click(),
+      ]);
+      await check("indie_16k", "land");
+      assert.equal(tab.url(), dex + "/zh/16kb-check/");
+      await tab.click("#sample");
+      await tab.locator(".library").first().waitFor();
+      assert.equal(count("indie_16k", "goal"), 0);
+      await tab.click("#reset");
+      await tab.setInputFiles("#apk", "testdata/native-demo.apk");
+      await tab.click("#start");
+      await check("indie_16k", "goal");
+      await tab.click(".fileFilters button");
+      await tab.click("#viewNav [data-view-link=so]");
+      await tab.selectOption(".fileFilters select", "arm64-v8a");
+      await tab.locator(".library summary").first().click();
+      await tab.click("#viewNav [data-view-link=weight]");
+      await tab.click("[data-basis=expanded]");
+      await tab.fill(".fileFilters input", "never-send");
+      await tab.selectOption(".fileFilters select", "assets");
+      await Promise.all([tab.waitForEvent("download"), tab.click("#toolSave")]);
+      await tab.close();
+      for (const key of [
+        "page_16k",
+        "tab_so",
+        "tab_weight",
+        "size_basis",
+        "abi_filter",
+        "issues_only",
+        "so_detail",
+        "size_filter",
+      ])
+        assert(
+          events.some((e) => e.feature === key),
+          key,
+        );
+      assert.equal(
+        events.filter(
+          (e) =>
+            e.event === "operation_completed" &&
+            ["so_analysis", "page_16k", "apk_size"].includes(e.feature),
+        ).length,
+        1,
+      );
       await target
         .locator('[data-indie] a[href*="llm-api-pricing"]')
         .first()
@@ -213,9 +261,10 @@ try {
       "dex_indie",
       "dex_hash",
       "hash_cert",
+      "indie_16k",
     ].includes(r.slot),
   );
-  assert.equal(rows.length, 7);
+  assert.equal(rows.length, 8);
   for (const r of rows) {
     // The return trip opens another DexFinder page. Each page may see a slot once.
     const seen = events.filter(

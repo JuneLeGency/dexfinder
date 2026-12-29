@@ -96,7 +96,10 @@ usage.action("copy_cert", true);
 usage.action("copy_hash", true);
 usage.action("save_report");
 const events = requests.map((r) => r.payload);
-assert.equal(events.filter((e) => e.event === "operation_completed").length, 5);
+assert.equal(
+  events.filter((e) => e.event === "operation_completed").length,
+  Object.keys(views).length,
+);
 for (const event of [
   "search_no_results",
   "operation_cancelled",
@@ -195,5 +198,5 @@ for (const key of Object.keys(views))
       assert(html.includes(words[key + "Headline"][languages.indexOf(lang)]));
   }
 console.log(
-  "✓ 15 routes with canonical URLs, alternate languages and structured data",
+  "✓ 24 routes with canonical URLs, alternate languages and structured data",
 );

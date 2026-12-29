@@ -4,7 +4,7 @@
 
 ## APK 工具
 
-同一标签页内切换工具、语言或使用浏览器后退键，复用已选择的 File 对象，不将本地数据写到 URL。重新导入或刷新会话时释放数据。长按另开标签页时需要重新选择文件。主站和四个新增入口均提供中英日静态页面、canonical、hreflang、独立预览图、WebApplication 结构化数据与 sitemap。
+同一标签页内切换工具、语言或使用浏览器后退键，复用已选择的 File 对象，不将本地数据写到 URL。重新导入或刷新会话时释放数据。长按另开标签页时需要重新选择文件。调用查询和七个工具入口均提供中英日静态页面、canonical、hreflang、独立预览图、WebApplication 结构化数据与 sitemap。
 
 | 工具 | 实现及边界 |
 |---|---|
@@ -12,8 +12,16 @@
 | [签名查询](https://dexfinder.letvr.com/zh/apk-signature/) | V1 按 CMS 签名者标识寻找证书，V2/V3/V3.1 取每个签名者的首张证书。按证书 SHA-256 去重，不把 CA 链或来源戳当应用签名者。可比较另一包的签名证书集合，不作完整性、可信发布者、轮换历史或覆盖安装结论。完整验证请使用 [apksigner](https://developer.android.com/tools/apksigner)。 |
 | [文件摘要](https://dexfinder.letvr.com/zh/apk-hash/) | 独立 Worker 每次读 2 MiB，三种摘要共用一次流式读取。支持取消、重算和本地比较，无需 DEX 和签名。优先对照可信来源的 SHA-256，旧算法用于兼容。 |
 | [DEX 方法数](https://dexfinder.letvr.com/zh/dex-count/) | 复用调用索引。逐文件统计方法 ID、字段 ID、类、定义方法、带代码体的方法、支持的 invoke 调用点与 64K 余量。只汇总标准根 DEX，内嵌项另计。按类和包名列出前 30 名，支持 R8 原名。表项总和包含重复，调用检索显示的不同目标数是另一种口径。 |
+| [SO 库分析](https://dexfinder.letvr.com/zh/so-analyzer/) | 按架构筛选，核对 ELF32/64、SONAME、DT_NEEDED 和各 LOAD 段。动态加载的依赖可能缺失。 |
+| [16 KB 页面检查](https://dexfinder.letvr.com/zh/16kb-check/) | 对 arm64-v8a 和 x86_64 分别检查 LOAD 段对齐和未压缩库的 ZIP 数据起点。压缩库检查清单的 extractNativeLibs 冲突。缺库、非目标架构、异常 ELF 均不判为通过。按 [Android 指南](https://developer.android.com/guide/practices/page-sizes) 另测所有分包及 16 KB 环境中的运行表现。 |
+| [APK 体积](https://dexfinder.letvr.com/zh/apk-size/) | 按包内或解压字节排序。包内总计另列 ZIP 和签名等开销。非空文件按大小与 CRC 分组，以解压流 SHA-256 确认重复，读取预算 128 MiB，跳过项有提示。 |
+
+三个入口共用一次按需执行的 Wasm `Package.layout()`。上限为 10 万项、2048 个 SO、8 MiB 路径。压缩库最多读取前 16 MiB，累计 128 MiB。动态依赖表超出预算时保留可核实的段信息。报告以 entries 下标关联库和重复组，筛选仅改变显示，不影响导出范围。
 
 ### 测试与数据
+
+- `testdata/native-demo.apk` 仅用于静态演示。以 test.apk 为基础，加入内容相同的两个文本文件和四份仅含 `int dexfinder_square(int n){return n*n;}` 的 NDK r28c 动态库，用 zipalign -P 16 对齐后以演示密钥签名。arm64 包括 4 KB 和 16 KB 两种链接设置，armeabi-v7a 用于非目标架构对照。x86_64 故意使用压缩存储，与清单配置冲突。
+- 构建站点后，配置 `LLVM_READOBJ` 指向共享 NDK 的 llvm-readobj，执行 `python3 scripts/verify-layout.py`，可追加本地 APK 路径。脚本用 Python zipfile、SDK zipalign 和 LLVM 程序头独立核对 Wasm。独立开发工具箱的 `indie_16k` 链接只在用户导入文件且完成目标架构检查后计入目标。
 
 - `testdata/demo-signed.apk` 由公开测试工程样本加专用演示证书得到。其余三个签名样本只包含测试清单和签名数据，用于没有 DEX 的 V1、V2 和多签名场景。V1 用旧 API 范围测试，不是面向当前设备的发行包。签名私钥不属于构建或发布内容。
 - `npm run build` 后运行 `node scripts/verify-apk.mjs`，在本机使用 Android SDK Build Tools 36.1.0 的 apksigner、aapt2 和 Node 摘要核对 Wasm。可指定自有 APK 路径列表。修改环境变量 ANDROID_HOME、BUILD_TOOLS 可使用已安装的兼容版本。
@@ -22,7 +30,7 @@
 
 ## 推广、语言和使用统计
 
-- 主页按浏览器语言与访客的选择切换，支持 [中文](https://dexfinder.letvr.com/zh/)、[英文](https://dexfinder.letvr.com/en/)和[日文](https://dexfinder.letvr.com/ja/)。明确指定的路径优先于本机偏好。切换语言保留当前文件和搜索。编辑 `web/locale.js` 后执行 `node scripts/share-cards.mjs` 可重新生成三张分享图。
+- 主页按浏览器语言与访客的选择切换，支持 [中文](https://dexfinder.letvr.com/zh/)、[英文](https://dexfinder.letvr.com/en/)和[日文](https://dexfinder.letvr.com/ja/)。明确指定的路径优先于本机偏好。切换语言保留当前文件和搜索。编辑 `web/locale.js` 后执行 `node scripts/share-cards.mjs` 可重新生成各语言分享图。
 - 宣传时可以直接使用[调用链演示](https://dexfinder.letvr.com/zh/?demo=method&from=share)。公开示例参数 `demo` 只接受 method、java、dex、caller、field、string。链接不携带自定义查询、结果或文件信息。
 - 旧 GitHub Pages 用固定站点跳转，识别旧语言偏好和 `?lang=zh`。在 LetVR 私有看板选择 DexFinder 后查看使用趋势、来源、成功操作、无匹配和工具间跳转。来源中区分 GitHub Pages、GitHub 仓库和分享链接。浏览器自动打开的演示不计成用户手动分析。
 - `web/usage.js` 使用 LetVR v4 的单页随机编号和固定功能名，不发送文件、路径、包名、签名、输入文本、完整网址或错误原文。在线时默认启用，离线不补传，支持 DNT、GPC、停用、自测排除和当前页面删除。语言偏好与统计开关保存在浏览器本地。事件保留 30 天。分析工作线程仅可加载本站资源。

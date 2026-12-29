@@ -6,6 +6,18 @@ const features = new Set([
   "tab_sign",
   "tab_hash",
   "tab_dex",
+  "tab_so",
+  "tab_align",
+  "tab_weight",
+  "so_analysis",
+  "page_16k",
+  "apk_size",
+  "abi_filter",
+  "so_detail",
+  "size_basis",
+  "size_filter",
+  "duplicates",
+  "issues_only",
   "tab_find",
   "apk_info",
   "apk_signature",
@@ -23,6 +35,7 @@ const features = new Set([
   "compare_hash",
   "dev_apk",
   "indie_dex",
+  "indie_16k",
   "dex_dev",
   "guard_dex",
   "apkguard",
@@ -258,7 +271,15 @@ export function start(feature) {
     if (result) emit(result, feature, fields);
     if (
       outcome === "ok" &&
-      ["analyze", "apk_info", "apk_signature", "dex_count"].includes(feature)
+      [
+        "analyze",
+        "apk_info",
+        "apk_signature",
+        "dex_count",
+        "so_analysis",
+        "page_16k",
+        "apk_size",
+      ].includes(feature)
     )
       globalThis.LetVR?.goal("analyze");
   };

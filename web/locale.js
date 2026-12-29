@@ -10,9 +10,9 @@ export const words = {
     "DexFinder · APK のオフライン解析と DEX 呼び出し検索",
   ],
   description: [
-    "在浏览器本地查找 APK 中的方法、字段与字符串，按参数定位重载，追踪调用方，用 R8 或 ProGuard mapping 还原名称。无需上传文件。",
-    "Find method calls, fields and strings in Android APKs. Match overloads by parameter, trace callers and restore names with R8 or ProGuard mappings. Files stay in your browser.",
-    "ブラウザ内で APK のメソッド、フィールド、文字列を検索。引数でオーバーロードを絞り込み、呼び出し元を追跡。R8・ProGuard の名前も復元できます。",
+    "在浏览器本地查找 APK 调用链，用 R8 或 ProGuard mapping 还原名称。一次导入即可查看签名、哈希、DEX 方法数、SO 依赖、16 KB 对齐和文件体积。",
+    "Trace Android calls with R8 mappings. Inspect signatures, hashes, DEX counts, native libraries, 16 KB alignment and APK size in one offline workspace.",
+    "APK 内の呼び出しを検索し、R8 の名前を復元。署名、ハッシュ、DEX、SO、16 KB 対応と容量をブラウザ内でまとめて確認できます。",
   ],
   language: ["语言", "Language", "言語"],
   theme: ["切换明暗主题", "Toggle theme", "テーマを切り替え"],

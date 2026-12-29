@@ -2,9 +2,9 @@
 
 [中文工作台](https://dexfinder.letvr.com/zh/?from=github) · [English](https://dexfinder.letvr.com/en/?from=github) · [日本語](https://dexfinder.letvr.com/ja/?from=github) · [试用调用链示例](https://dexfinder.letvr.com/zh/?demo=method&from=github) · [Rust CLI、性能实测与部署说明](docs/rust-web.md)
 
-[APK 信息](https://dexfinder.letvr.com/zh/apk-info/) · [签名证书](https://dexfinder.letvr.com/zh/apk-signature/) · [文件 MD5 / SHA-1 / SHA-256](https://dexfinder.letvr.com/zh/apk-hash/) · [DEX 方法数](https://dexfinder.letvr.com/zh/dex-count/)
+[APK 信息](https://dexfinder.letvr.com/zh/apk-info/) · [签名证书](https://dexfinder.letvr.com/zh/apk-signature/) · [文件 MD5 / SHA-1 / SHA-256](https://dexfinder.letvr.com/zh/apk-hash/) · [DEX 方法数](https://dexfinder.letvr.com/zh/dex-count/) · [SO 库分析](https://dexfinder.letvr.com/zh/so-analyzer/) · [16 KB 页面检查](https://dexfinder.letvr.com/zh/16kb-check/) · [APK 体积](https://dexfinder.letvr.com/zh/apk-size/)
 
-Open a file once, then switch between [APK metadata](https://dexfinder.letvr.com/en/apk-info/), [signing certificates](https://dexfinder.letvr.com/en/apk-signature/), [file hashes](https://dexfinder.letvr.com/en/apk-hash/), [DEX counts](https://dexfinder.letvr.com/en/dex-count/) and call search. Certificate extraction does not verify APK integrity.
+Open a file once, then switch between [APK metadata](https://dexfinder.letvr.com/en/apk-info/), [signing certificates](https://dexfinder.letvr.com/en/apk-signature/), [file hashes](https://dexfinder.letvr.com/en/apk-hash/), [DEX counts](https://dexfinder.letvr.com/en/dex-count/), [native libraries](https://dexfinder.letvr.com/en/so-analyzer/), [16 KB alignment checks](https://dexfinder.letvr.com/en/16kb-check/), [APK size](https://dexfinder.letvr.com/en/apk-size/) and call search. Certificate extraction does not verify APK integrity.
 
 Use the [browser analyzer](https://dexfinder.letvr.com/en/?from=github) to search APK/DEX references and trace callers locally with Rust and WebAssembly. Once the offline indicator is ready, the app works without a connection. The original Go CLI and its release commands are unchanged.
 

@@ -1,7 +1,7 @@
 import init, { Package } from "./engine.js";
-let index, bundle, metadata;
+let index, bundle, metadata, layoutSent;
 const ready = init();
-// Serialize loading and reuse the same Wasm allocation until both views exist.
+// Serialize loading and reuse the same Wasm allocation until all three reports have been requested.
 let queue = Promise.resolve();
 self.onmessage = ({ data }) => {
   queue = queue.then(() => run(data));
@@ -10,11 +10,14 @@ async function run({ op, args, seq }) {
   try {
     await ready;
     let result;
-    if (op === "load" || op === "inspect") {
+    if (["layout", "load", "inspect"].includes(op)) {
       const { apk, mapping, flags } = args;
-      if (!bundle && !(metadata && index))
+      if (!bundle)
         bundle = new Package(new Uint8Array(await apk.arrayBuffer()));
-      if (op === "inspect") {
+      if (op === "layout") {
+        result = JSON.parse(bundle.layout());
+        layoutSent = true;
+      } else if (op === "inspect") {
         metadata ??= JSON.parse(bundle.inspect());
         result = metadata;
       } else {
@@ -26,7 +29,7 @@ async function run({ op, args, seq }) {
         result = JSON.parse(index.summary());
         result.distribution = JSON.parse(index.distribution());
       }
-      if (index && metadata && bundle) {
+      if (index && metadata && layoutSent) {
         bundle.free();
         bundle = null;
       }

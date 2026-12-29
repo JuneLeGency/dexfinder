@@ -1,5 +1,7 @@
 mod dex;
+mod elf;
 pub mod hashes;
+pub mod layout;
 mod mapping;
 pub mod package;
 mod signing;

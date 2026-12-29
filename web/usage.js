@@ -5,6 +5,7 @@ const features = new Set([
   "indie_dex",
   "dex_dev",
   "guard_dex",
+  "apkguard",
   "dex_json",
   "dex_diff",
   "dex_export",

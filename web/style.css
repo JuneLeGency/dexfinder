@@ -1787,3 +1787,27 @@ html:lang(ja) h2 {
   margin-top: 8px;
   flex-wrap: wrap;
 }
+
+.toolsTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+}
+.toolsTitleRow a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.toolsTitleRow a:hover {
+  text-decoration: underline;
+}
+.toolsTitleRow svg {
+  width: 16px;
+}

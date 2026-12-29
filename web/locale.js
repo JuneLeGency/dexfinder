@@ -407,6 +407,11 @@ export const words = {
     "Plan features, costs and launch assets",
     "企画から費用の見積もり、公開準備まで",
   ],
+  apkguard: [
+    "APKGuard · APK 加固识别",
+    "APKGuard · Check APK protection (Chinese)",
+    "APKGuard · アプリ保護の判定（中国語）",
+  ],
   market: ["AppRank 应用榜单", "AppRank charts", "AppRank ランキング"],
   marketD: [
     "核对商店版本，导出平板测试清单",
@@ -539,11 +544,13 @@ export const examples = [
 // Routes with a slot use LetVR's page-scoped referral protocol. Other links
 // remain plain destinations and never receive the current URL or application data.
 export const groups = {
+  android: ["apkguard"],
   main: ["json", "diff", "market", "indie"],
   extra: ["shots", "icon", "regex", "base64"],
   sites: ["letvr", "imgc", "ainews", "vr"],
 };
 export const tools = {
+  apkguard: { host: "apkguard.letvr.com" },
   json: { path: "json-formatter/", icon: "braces", slot: "dex_json" },
   diff: { path: "text-diff/", icon: "columns-2", slot: "dex_diff" },
   market: {
@@ -568,6 +575,7 @@ export const tools = {
 };
 export function toolUrl(id, lang) {
   const { host = "letvr.com", path = "", ja } = tools[id];
+  if (id === "apkguard") return "https://" + host + "/";
   if (id === "market")
     return "https://" + host + "/?view=workspace&role=dev&lang=" + tags[lang];
   const prefix = lang === "zh" ? "zh/" : lang === "ja" && ja ? "ja/" : "";

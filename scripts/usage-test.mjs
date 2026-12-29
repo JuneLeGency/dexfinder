@@ -65,6 +65,13 @@ usage.start("verify")("error");
 usage.action("export");
 usage.action("copy_signature", true);
 usage.outbound("shots");
+usage.outbound("apkguard");
+assert(
+  requests.some(
+    (r) =>
+      r.payload.event === "content_action" && r.payload.feature === "apkguard",
+  ),
+);
 for (const slot of [
   "dex_json",
   "dex_diff",
@@ -134,6 +141,7 @@ for (const lang of languages) {
     assert(
       [
         "letvr.com",
+        "apkguard.letvr.com",
         "apprank.letvr.com",
         "imgc.letvr.com",
         "ainews.letvr.com",

@@ -93,6 +93,7 @@ export function pages(dir) {
             ")</p></details>",
         )
         .join(""),
+      android: links(groups.android),
       related: links(groups.main),
       extra: links(groups.extra),
       sisters: links(groups.sites),

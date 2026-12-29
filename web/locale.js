@@ -18,6 +18,19 @@ export const words = {
   tools: ["LetVR 工具箱", "LetVR tools", "LetVR ツール"],
   close: ["关闭", "Close", "閉じる"],
   caching: ["正在缓存", "Caching", "保存中"],
+  core: ["分析可离线", "Offline search", "検索保存済み"],
+  pending: ["正在缓存 CLI", "Caching CLI", "CLI 保存中"],
+  cliSave: [
+    "缓存 CLI 供离线核验 · 约 17 MiB",
+    "Save CLI for offline checks · ~17 MiB",
+    "CLI をオフライン用に保存 · 約 17 MiB",
+  ],
+  cliSaved: ["CLI 已缓存", "CLI cached", "CLI 保存済み"],
+  cliError: [
+    "CLI 缓存未完成，可联网重试。基础分析仍可离线使用。",
+    "CLI not cached. Retry online. Offline search still works.",
+    "CLI の保存に失敗しました。オンラインで再試行してください。オフライン検索は利用できます。",
+  ],
   ready: ["离线就绪", "Offline ready", "オフライン可"],
   uncached: ["未缓存", "Not cached", "未保存"],
   local: ["本地处理", "Local only", "端末内で処理"],
@@ -364,9 +377,9 @@ export const words = {
     "集計を照合したり、旧 APK を選んで参照の追加・削除・回数の変化を比較できます。JSPI と unkernel を使い端末内で Go CLI を実行し、元の名前で比較します。静的な参照は実行の証明にはなりません。",
   ],
   guide5: [
-    "显示“离线就绪”后可断网重新打开。缓存只含程序与公开样例。关闭标签页或重新导入会释放本次分析数据。",
-    "After Offline ready appears, reopen the site without a connection. Only the app and public sample are cached. Close the tab or choose New file to clear the analysis.",
-    "「オフライン可」の表示後は通信なしで再度開けます。保存対象はアプリと公開サンプルのみ。タブを閉じるか別のファイルに切り替えると解析データを破棄します。",
+    "“分析可离线”表示 APK 检索和示例已经保存。核验与版本对比首次使用时下载约 17 MiB，也可在使用指南中提前缓存。显示“离线就绪”后两项功能也可断网使用。仅缓存程序和公开样例。",
+    "Offline search includes APK analysis and demos. Verification and comparison need an extra 17 MiB on first use. You can download it in the guide before going offline. Offline ready means both are cached. Only app files and public samples are stored.",
+    "「検索保存済み」で APK 解析とデモをオフラインで使えます。照合と比較には初回に約 17 MiB を追加取得します。使い方から事前に保存でき、「オフライン可」で両方利用できます。保存対象は本体と公開サンプルのみです。",
   ],
   learn: [
     "如何分析自己的 APK",

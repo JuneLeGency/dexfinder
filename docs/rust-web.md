@@ -1,6 +1,6 @@
 # DexFinder 离线工作台和 Rust CLI
 
-打开 [dexfinder.letvr.com](https://dexfinder.letvr.com/) 后点击「试用示例」，可查看三个 `requestLocationUpdates` 重载及各自调用链。也可以一次选中 APK、对应版本的 mapping.txt 和可选的 hiddenapi-flags.csv。显示「离线就绪」后可以断网重新打开。
+打开 [dexfinder.letvr.com](https://dexfinder.letvr.com/) 后点击「试用示例」，可查看三个 `requestLocationUpdates` 重载及各自调用链。也可以一次选中 APK、对应版本的 mapping.txt 和可选的 hiddenapi-flags.csv。显示「分析可离线」后可以断网检索。需要离线核验或对比时，先在使用指南中点击「缓存 CLI」，等待「离线就绪」。
 
 ## 推广、语言和使用统计
 
@@ -24,7 +24,7 @@
 - `src/dex.rs` 读取指令、payload、MUTF-8 和 DEX 表，按方法保留指令偏移。`src/lib.rs` 汇总跨 DEX 引用，使用符号编号记录调用关系。索引保留在 Worker 内，每次只返回当前页 60 条记录和选中目标的调用树。
 - `src/mapping.rs` 按所属类、混淆名、参数及返回类型还原方法和字段。支持数组和重载，忽略带限定类名的内联帧。不会重建完整 R8 内联调用栈，也不解析所有 residualsignature 元数据。匹配类型数只能辅助判断文件是否匹配。
 - `web/verify.js` 使用本地 [unkernel SDK](https://github.com/pithings/unkernel/tree/8c60aa6) 和其内置基础系统，在 Linux ARM64 下运行从本仓库交叉编译的 Go CLI。核验比较方法、字段、代码字符串和引用类型的去重数量。版本对比使用导入包作为新版本。两者使用原始签名，需要 JSPI。无需下载完整 Android 镜像，不执行 APK，不给虚拟机配置网络或持久磁盘。
-- `web/sw.js` 只缓存构建时枚举的资源，含公开测试包、精简 mapping 和本地虚拟机。首次完整缓存的文件约 19 MiB，Rust 引擎约 640 KiB。用户文件不写入服务端、IndexedDB 或 Cache Storage。重新导入会结束分析线程。清理浏览器站点数据后需要联网重新缓存。
+- `web/sw.js` 只缓存构建时枚举的资源，含公开测试包、精简 mapping 和本地虚拟机。首次缓存约 1.7 MiB，含约 640 KiB 的 Rust 引擎。兼容 JSPI 的浏览器在首次核验、对比或点击「缓存 CLI」时另存约 17 MiB，CLI 下载失败不影响已缓存的基础分析。用户文件不写入服务端、IndexedDB 或 Cache Storage。重新导入会结束分析线程。清理浏览器站点数据后需要联网重新缓存。
 - 支持标准 DEX 035、037 至 040，以及含 classes*.dex 的 APK、ZIP、AAR、JAR。只含 JVM .class 的 JAR 没有可扫描的 DEX。Manifest 为可选的二进制 XML 解析，不解析资源引用。隐藏 API 视图标记 CSV 中的直接受限引用。反射、动态加载和运行时分派可能产生额外调用。Rust 识别 invoke-polymorphic，原 Go 扫描器对这类指令的覆盖范围不同。
 - 主文件上限 512 MiB，最多 128 个 DEX，累计解压后不超过 256 MiB，辅助文件各 128 MiB。CLI 核验或对比的输入包合计最多 128 MiB。设备内存不足时可能提前失败。浏览器调用链最多 500 个节点和 12 层，同一调用者按 DEX 分组并列出次数及首个偏移。JSON 列表导出最多 25,000 项，超出时可缩小查询范围。
 

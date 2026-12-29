@@ -78,13 +78,23 @@ $("modal").onclose = () => {
 };
 $("help").onclick = () => {
   interact("guide");
+  const prepare = el("button", undefined, "primary");
+  prepare.id = "cacheCli";
+  prepare.onclick = () => {
+    const sw = navigator.serviceWorker?.controller;
+    if (!sw) return;
+    cacheStatus("pending");
+    sw.postMessage("prepare-cli");
+  };
   modal(
     t("help"),
     ...[1, 2, 3, 4, 5].flatMap((n) => [
       el("b", t("step" + n)),
       el("p", t("guide" + n)),
     ]),
+    prepare,
   );
+  cacheStatus(cache);
 };
 $("licenses").onclick = () => {
   const links = [
@@ -117,9 +127,37 @@ $("theme").onclick = () => document.documentElement.classList.toggle("dark");
 function cacheStatus(key) {
   cache = key;
   $("offline").textContent = t(key);
-  $("offline").classList.toggle("ready", key === "ready");
+  $("offline").classList.toggle(
+    "ready",
+    ["core", "pending", "ready"].includes(key),
+  );
+  $("offline").dataset.state = key;
+  const control = $("cacheCli");
+  if (control) {
+    control.hidden = !(
+      navigator.serviceWorker?.controller &&
+      typeof WebAssembly.Suspending === "function"
+    );
+    control.disabled = key === "ready" || key === "pending";
+    control.textContent = t(
+      key === "ready" ? "cliSaved" : key === "pending" ? "pending" : "cliSave",
+    );
+  }
 }
 if ("serviceWorker" in navigator) {
+  const check = () =>
+    navigator.serviceWorker.controller?.postMessage("check-cli");
+  navigator.serviceWorker.addEventListener("controllerchange", check);
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (!e.source || e.source !== navigator.serviceWorker.controller) return;
+    const state = e.data?.cli;
+    if (["ready", "core", "pending"].includes(state)) cacheStatus(state);
+    if (state === "failed") {
+      cacheStatus("core");
+      if ($("modal").open && $("cacheCli"))
+        $("cacheCli").before(el("p", t("cliError")));
+    }
+  });
   navigator.serviceWorker
     .register("/sw.js")
     .then((reg) => {
@@ -129,7 +167,10 @@ if ("serviceWorker" in navigator) {
       });
       return navigator.serviceWorker.ready;
     })
-    .then(() => cacheStatus("ready"))
+    .then(() => {
+      cacheStatus("core");
+      check();
+    })
     .catch(() => cacheStatus("uncached"));
 } else cacheStatus("local");
 for (const kind of ["apk", "mapping", "flags"]) {
@@ -735,6 +776,7 @@ $("previous").onchange = (e) => {
 $("verify").onclick = () => runCli(null);
 function runCli(previous) {
   const title = previous ? t("compare") : t("verify");
+  if (cache === "core" && !navigator.onLine) return notice(t("cliError"));
   if (files.apk.size + (previous?.size || 0) > 128 * 1048576)
     return notice(t("vmLimit"));
   stopVm();

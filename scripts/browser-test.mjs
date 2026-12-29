@@ -8,6 +8,37 @@ const remote = process.env.SITE_URL;
 const srv = remote ? null : serve();
 if (srv) await once(srv, "listening");
 const url = remote || "http://127.0.0.1:" + srv.address().port;
+// Count server transfers, not both sides of a service worker interception.
+async function firstVerification(browser) {
+  const page = await browser.newPage();
+  let downloads = 0;
+  const count = (req) => {
+    if (req.url === "/vm/unkernel.wasm") downloads++;
+  };
+  srv.on("request", count);
+  try {
+    await page.goto(new URL("/en/?demo=method", url).href);
+    await page.locator("#tree .root").waitFor();
+    await page.locator("#offline[data-state=core]").waitFor();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    assert.equal(downloads, 0);
+    for (const offline of [false, true]) {
+      if (offline) {
+        await page.context().setOffline(true);
+        await page.reload();
+        await page.locator("#offline[data-state=ready]").waitFor();
+        await page.locator("#tree .root").waitFor();
+      }
+      await page.click("#verify");
+      await page.locator("#content").filter({ hasText: "Verified." }).waitFor();
+      await page.locator("#offline[data-state=ready]").waitFor();
+      assert.equal(downloads, 1);
+    }
+  } finally {
+    srv.off("request", count);
+    await page.close();
+  }
+}
 async function check(engine) {
   const browser = await engine.launch();
   const ctx = await browser.newContext();
@@ -81,6 +112,7 @@ async function check(engine) {
   };
   try {
     if (!remote && engine === chromium) {
+      await firstVerification(browser);
       const old = await ctx.newPage();
       await old.route("https://junelegency.github.io/dexfinder/**", (route) =>
         route.fulfill({ path: "docs/index.html", contentType: "text/html" }),
@@ -104,13 +136,33 @@ async function check(engine) {
     await click("#theme");
     await click("#help");
     await click("#close");
-    // A cold production cache also fetches the Linux kernel and ARM64 CLI.
     await p
-      .locator("#offline.ready")
-      .waitFor({ timeout: remote ? 150000 : 20000 });
-    assert.equal(await p.locator("#offline").textContent(), "离线就绪");
-    console.log(engine.name(), "cache ready");
+      .locator('#offline[data-state="core"]')
+      .waitFor({ timeout: remote ? 90000 : 20000 });
     await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const downloaded = () =>
+      requests.some(([, href]) => href.includes("/vm/unkernel.wasm"));
+    assert(!downloaded(), "The home page should not download the VM");
+    if (engine === chromium) {
+      await ctx.setOffline(true);
+      await p.reload();
+      await click("#sample");
+      await seen("#tree", "TestEntry");
+      await click("#reset");
+      assert(!downloaded(), "Offline search must run without the VM");
+      await ctx.setOffline(false);
+      await click("#help");
+      await click("#cacheCli");
+      await p
+        .locator('#offline[data-state="ready"]')
+        .waitFor({ timeout: remote ? 200000 : 20000 });
+      assert.equal(await p.locator("#offline").textContent(), "离线就绪");
+      await click("#close");
+    }
+    console.log(
+      engine.name(),
+      "core offline verified, VM requested only on demand",
+    );
     if (engine === webkit && srv) {
       srv.close();
       srv.closeAllConnections();

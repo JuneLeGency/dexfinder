@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { languages, words, examples, tools, toolUrl } from "../web/locale.js";
+import {
+  languages,
+  words,
+  examples,
+  groups,
+  tools,
+  toolUrl,
+} from "../web/locale.js";
 const origin = "https://dexfinder.letvr.com";
 const storage = new Map(),
   requests = [];
@@ -57,7 +64,20 @@ usage.start("search_field")("empty");
 usage.start("verify")("error");
 usage.action("export");
 usage.action("copy_signature", true);
-usage.outbound("json");
+usage.outbound("shots");
+for (const slot of [
+  "dex_json",
+  "dex_diff",
+  "dex_dev",
+  "dex_indie",
+  "dex_export",
+  "dex_compare",
+]) {
+  globalThis.letvrSink("ref_seen", slot);
+  globalThis.letvrSink("ref_click", slot);
+}
+globalThis.letvrSink("ref_click", "never-send-this");
+assert.equal(requests.filter((r) => r.payload.event === "ref_click").length, 6);
 const events = requests.map((r) => r.payload);
 assert.equal(events.filter((e) => e.event === "operation_completed").length, 1);
 for (const event of [
@@ -96,15 +116,36 @@ for (const lang of languages) {
   const page = readFileSync("dist/" + lang + "/index.html", "utf8");
   assert(!/\{\{\w+\}\}|@icon\(|@t\(/.test(page));
   assert(page.includes('rel="canonical" href="' + origin + "/" + lang + '/"'));
-  assert(page.includes('data-via="dex_dev"'));
-  assert(page.includes('role=dev&amp;lang=' + (lang === "zh" ? "zh-CN" : lang)));
+  for (const key of groups.main) {
+    assert(page.includes('data-via="' + tools[key].slot + '"'));
+  }
+  assert(page.includes('data-via="dex_export"'));
+  assert(page.includes('data-via="dex_compare"'));
+  assert(
+    page.includes("role=dev&amp;lang=" + (lang === "zh" ? "zh-CN" : lang)),
+  );
   assert(existsSync("dist/share-" + lang + ".png"));
   for (const key of Object.keys(words))
     assert(words[key][languages.indexOf(lang)], key + " " + lang);
   for (const [id] of examples) assert(page.includes('data-demo="' + id + '"'));
   for (const key of Object.keys(tools)) {
     const u = new URL(toolUrl(key, lang));
-    assert.equal(u.searchParams.get("utm_source"), "dexfinder");
+    assert.equal(u.protocol, "https:");
+    assert(
+      [
+        "letvr.com",
+        "apprank.letvr.com",
+        "imgc.letvr.com",
+        "ainews.letvr.com",
+        "vr.letvr.com",
+      ].includes(u.hostname),
+    );
+    assert.equal(
+      u.search,
+      key === "market"
+        ? "?view=workspace&role=dev&lang=" + (lang === "zh" ? "zh-CN" : lang)
+        : "",
+    );
     assert(page.includes(u.origin + u.pathname));
   }
 }

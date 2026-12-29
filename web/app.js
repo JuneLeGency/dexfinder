@@ -215,6 +215,7 @@ function reset(clear = true) {
   }
   lastPage = example = null;
   $("demoBar").hidden = true;
+  hideExportTools();
   $("notice").hidden = true;
   $("exampleNote").hidden = true;
   worker?.terminate();
@@ -513,6 +514,7 @@ function clearExample() {
   if (isDemo) setDemoUrl(null);
 }
 function search(start = 0, user = false) {
+  hideExportTools();
   searchDone?.("cancel");
   traceDone?.("cancel");
   searchDone = user ? measure("search_" + $("scope").value) : null;
@@ -608,6 +610,7 @@ function render({ rows, total }, refresh = false) {
       btn.classList.toggle("active", +btn.dataset.id === selected?.id);
 }
 function select(row, focus) {
+  if ($("tree").contains(exportTools)) hideExportTools();
   traceDone?.("cancel");
   traceDone = focus ? measure("trace") : null;
   selected = row;
@@ -657,7 +660,9 @@ function draw() {
   };
   root.append(el("div", t("times") + " · " + fmt(tree.count)), copy, save);
   const target = $("tree");
+  const keepTools = target.contains(exportTools);
   target.replaceChildren(root);
+  if (keepTools) root.after(exportTools);
   target.scrollTop = 0;
   function branch(parent, node, level) {
     for (const item of node.callers || []) {
@@ -690,6 +695,23 @@ function draw() {
   branch(target, tree, 1);
   if (!tree.count) target.append(el("p", t("unused")));
 }
+const exportTools = $("exportTools");
+const toolbar = document.querySelector("#work .toolbar");
+function hideExportTools() {
+  exportTools.hidden = true;
+  toolbar.after(exportTools);
+}
+function showExportTools(trace) {
+  const anchor = trace ? document.querySelector("#tree .root") : toolbar;
+  if (!anchor) return;
+  anchor.after(exportTools);
+  exportTools.hidden = false;
+  window.LetVR?.scan();
+}
+$("dismissTools").onclick = hideExportTools;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("modal").open) hideExportTools();
+});
 function download(blob, name) {
   const link = el("a");
   link.href = URL.createObjectURL(blob);
@@ -698,6 +720,7 @@ function download(blob, name) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  showExportTools(name === "trace.json");
 }
 $("export").onclick = () => {
   $("export").disabled = true;
@@ -760,6 +783,10 @@ $("privacy").onclick = () => {
   function toggle(input, key) {
     const label = el("label", undefined, "preference");
     input.type = "checkbox";
+    input.setAttribute(
+      key === "allow" ? "data-analytics-consent" : "data-analytics-exclude",
+      "",
+    );
     label.append(input, document.createTextNode(t(key)));
     input.onchange = () => {
       preferences(enabled.checked, exclude.checked);
@@ -789,6 +816,7 @@ $("privacy").onclick = () => {
   modal(
     t("privacy"),
     el("p", t("privacyText")),
+    el("p", t("matrixPrivacy")),
     toggle(enabled, "allow"),
     toggle(exclude, "exclude"),
     status,
@@ -802,8 +830,8 @@ function translate() {
     node.textContent = t(node.dataset.i);
   for (const node of document.querySelectorAll("[data-aria]"))
     node.setAttribute("aria-label", t(node.dataset.aria));
-  for (const a of document.querySelectorAll(".network a[data-dest]"))
-    a.href = toolUrl(a.dataset.dest, lang);
+  for (const a of document.querySelectorAll("a[data-tool]"))
+    a.href = toolUrl(a.dataset.tool, lang);
   $("brand").href = "/" + lang + "/";
   $("query").placeholder = t("placeholder");
   $("language").value = lang;
@@ -823,7 +851,6 @@ function translate() {
     if (tree) draw();
   }
   initUsage(lang);
-  window.LetVR?.scan();
 }
 $("language").onchange = (e) => {
   lang = e.target.value;
@@ -838,7 +865,13 @@ $("language").onchange = (e) => {
   interact("language");
 };
 $("exampleLink").onclick = () => interact("examples");
-$("more").onclick = () => interact("tools");
+$("more").onclick = () => {
+  hideExportTools();
+  interact("tools");
+};
+$("moreTools").addEventListener("toggle", () => {
+  if ($("moreTools").open) window.LetVR?.scan();
+});
 for (const a of document.querySelectorAll("[data-dest]"))
   a.addEventListener("click", () => outbound(a.dataset.dest));
 translate();

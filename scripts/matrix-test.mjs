@@ -1,0 +1,208 @@
+// Optional integration check against the locally built LetVR toolbox.
+// Never send synthetic events (or fixture content) to either production origin.
+import { chromium } from "playwright";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import assert from "node:assert/strict";
+import { toolUrl } from "../web/locale.js";
+const dest = "https://letvr.com";
+const dex = "https://dexfinder.letvr.com";
+const dirs = new Map([
+  [dex, resolve("dist")],
+  [dest, resolve(process.env.TOOLBOX_DIST || "../sites/toolbox/dist")],
+]);
+const analytics = "../sites/analytics";
+const pages = JSON.parse(readFileSync(analytics + "/src/pages.json"));
+const { validateEvent } = await import(
+  "../" + analytics + "/src/event-schema.mjs"
+);
+const { summarizeUsage } = await import(
+  "../" + analytics + "/src/usage-report.mjs"
+);
+const { referralRows } = await import(
+  "../" + analytics + "/dashboard/referrals.js"
+);
+const browser = await chromium.launch();
+try {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 840 },
+    serviceWorkers: "block",
+  });
+  const events = [],
+    errors = [];
+  ctx.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
+  // Same local-only browser contract as the station-wide referral suite.
+  await ctx.addInitScript(
+    () =>
+      navigator.webdriver &&
+      Object.defineProperty(navigator, "webdriver", { get: () => false }),
+  );
+  await ctx.route("**/*", async (r) => {
+    const req = r.request(),
+      u = new URL(req.url());
+    if (u.origin === "https://events.letvr.com") {
+      const origin = req.headers().origin;
+      const headers = {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Allow-Methods": "OPTIONS, POST",
+      };
+      if (req.method() === "OPTIONS")
+        return r.fulfill({ status: 204, headers });
+      const data = req.postDataJSON();
+      if (
+        !validateEvent(data, origin, pages) ||
+        req.headers().referer ||
+        /never-send|com\.test\.dexfinder|LocationManager|\.apk|\.txt/.test(
+          req.postData(),
+        )
+      )
+        errors.push("Invalid/private event " + data.event + " " + data.feature);
+      events.push({ ...data, received: Date.now(), measurement_version: 4 });
+      return r.fulfill({ status: 202, headers, json: { ok: true } });
+    }
+    const dir = dirs.get(u.origin);
+    if (!dir) return r.fulfill({ body: "", contentType: "text/javascript" });
+    const file = resolve(
+      dir,
+      "." + u.pathname + (u.pathname.endsWith("/") ? "index.html" : ""),
+    );
+    if (
+      !file.startsWith(dir + sep) ||
+      !existsSync(file) ||
+      !statSync(file).isFile()
+    )
+      return r.fulfill({ status: 404 });
+    return r.fulfill({ path: file });
+  });
+  const count = (key, stage) =>
+    events.filter((e) => e.feature === key && e.event === "ref_" + stage)
+      .length;
+  async function check(key, stage) {
+    for (let i = 0; i < 80 && !count(key, stage); i++)
+      await new Promise((r) => setTimeout(r, 50));
+    assert.equal(count(key, stage), 1, key + " " + stage);
+  }
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(9000);
+  await p.goto(dex + "/zh/?via=indie_dex&query=never-send");
+  await check("indie_dex", "land");
+  assert(!p.url().includes("via="));
+  await p.locator("#sample").click();
+  await p.locator(".row").first().click();
+  await p.locator("#tree .root").waitFor();
+  assert.equal(count("indie_dex", "goal"), 0);
+  await p.locator("#reset").click();
+  await p.setInputFiles("#apk", {
+    name: "never-send.apk",
+    mimeType: "application/octet-stream",
+    buffer: readFileSync("testdata/test.apk"),
+  });
+  await p.locator("#start").click();
+  await check("indie_dex", "goal");
+  await p.fill("#query", "requestLocationUpdates");
+  await p.locator("#matches").filter({ hasText: "3 项结果" }).waitFor();
+  await p.selectOption("#language", "ja");
+  assert.equal(
+    new URL(await p.locator("[data-via=dex_json]").getAttribute("href"))
+      .pathname,
+    "/json-formatter/",
+  );
+  await p.selectOption("#language", "zh");
+  await Promise.all([p.waitForEvent("download"), p.locator("#export").click()]);
+  for (const [slot, id] of Object.entries({
+    dex_export: "json",
+    dex_compare: "diff",
+    dex_json: "json",
+    dex_diff: "diff",
+    dex_indie: "indie",
+  })) {
+    const link = p.locator('[data-via="' + slot + '"]');
+    await link.scrollIntoViewIfNeeded();
+    await check(slot, "seen");
+    const url = new URL(toolUrl(id, "zh"));
+    url.searchParams.set("via", slot);
+    assert.equal(await link.getAttribute("href"), url.href);
+    const [target] = await Promise.all([
+      ctx.waitForEvent("page"),
+      link.click(),
+    ]);
+    await target.waitForLoadState("load");
+    await check(slot, "click");
+    await check(slot, "land");
+    assert.equal(target.url(), toolUrl(id, "zh"));
+    assert.equal(await target.evaluate(() => document.referrer), "");
+    assert.equal(count(slot, "goal"), 0);
+    assert.notEqual(
+      events.find((e) => e.feature === slot && e.event === "ref_land").view_id,
+      events.find((e) => e.feature === slot && e.event === "ref_click").view_id,
+    );
+    if (id === "indie") {
+      await target
+        .locator('[data-indie] a[href*="llm-api-pricing"]')
+        .first()
+        .click();
+    } else {
+      await target.locator("[data-sample]").first().click();
+      if (id === "json") {
+        await target.fill("[data-json-formatter] [data-input]", "{invalid");
+        await target.click("[data-format]");
+        await target.locator("[data-json-formatter] [data-error]").waitFor();
+        assert.equal(count(slot, "goal"), 0);
+        await target.fill(
+          "[data-json-formatter] [data-input]",
+          '{"never-send":42}',
+        );
+        await target.click("[data-format]");
+        await target.click("[data-format]");
+      } else {
+        assert.equal(count(slot, "goal"), 0);
+        await target.fill("[data-old]", "old never-send");
+        await target.fill("[data-new]", "new never-send");
+        await target.click("[data-compare]");
+        await target.click("[data-compare]");
+      }
+    }
+    await check(slot, "goal");
+    await target.close();
+    await p.bringToFront();
+    assert.equal(await p.inputValue("#query"), "requestLocationUpdates");
+  }
+  const report = Object.fromEntries(
+    ["dexfinder", "toolbox"].map((site) => [
+      site,
+      summarizeUsage(
+        events.filter((e) => e.site === site),
+        0,
+        Date.now() + 1,
+      ),
+    ]),
+  );
+  const rows = referralRows(report, "dexfinder").filter((r) =>
+    ["dex_export", "dex_compare", "dex_json", "dex_diff", "dex_indie"].includes(
+      r.slot,
+    ),
+  );
+  assert.equal(rows.length, 5);
+  for (const r of rows) {
+    for (const stage of ["seen", "click", "land", "goal"])
+      assert.equal(r.counts[stage], 1, r.slot + " " + stage);
+    console.log(r.slot, "OK: seen, click, land, goal");
+  }
+  await p.locator("#privacy").click();
+  await p.locator(".preference input").first().uncheck();
+  assert.equal(
+    await p
+      .locator("[data-via]")
+      .evaluateAll((links) =>
+        links.some((a) => new URL(a.href).searchParams.has("via")),
+      ),
+    false,
+  );
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS: opt-out, separate page identities, no sample/invalid result counted, no private values",
+  );
+} finally {
+  await browser.close();
+}

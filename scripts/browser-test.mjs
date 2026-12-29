@@ -1,4 +1,5 @@
 import { chromium, webkit } from "playwright";
+import { groups, toolUrl } from "../web/locale.js";
 import { serve } from "./server.mjs";
 import { once } from "node:events";
 import { existsSync, readFileSync } from "node:fs";
@@ -58,6 +59,23 @@ async function check(engine) {
         );
       }
       assert.equal(overflow, 0, name + " overflow at " + width);
+      const more = await p.locator("#more").boundingBox();
+      assert(
+        more && more.height >= 44 && more.width >= 44,
+        name + " tools button at " + width,
+      );
+      const clipped = await p
+        .locator(".network a, #exportTools a")
+        .evaluateAll((nodes) =>
+          nodes
+            .filter(
+              (n) =>
+                n.clientWidth > 0 &&
+                (n.scrollWidth > n.clientWidth + 1 || n.clientHeight < 44),
+            )
+            .map((n) => n.dataset.tool),
+        );
+      assert.deepEqual(clipped, [], name + " referral overflow at " + width);
       if (width === 390 || width === 1440) await screenshot(name + width);
     }
   };
@@ -103,14 +121,31 @@ async function check(engine) {
       await p.waitForFunction(() => !!document.querySelector("#offline.ready"));
       assert.equal(await p.locator("#language").inputValue(), lang);
       assert.equal(await p.locator("article").count(), 6);
-      assert.equal(await p.locator(".network a[data-dest]").count(), 8);
-      const appRank = new URL(await p.locator("a[data-via=dex_dev]").getAttribute("href"));
+      await p.setViewportSize({ width: 320, height: 760 });
+      await click("#more");
+      await p.locator("#toolsTitle").waitFor();
+      assert.equal(new URL(p.url()).hash, "#tools");
+      await click("#moreTools summary");
+      for (const key of Object.values(groups).flat()) {
+        const link = p.locator('.network [data-tool="' + key + '"]');
+        assert(await link.isVisible(), key);
+        assert.equal(await link.getAttribute("href"), toolUrl(key, lang));
+        assert.equal(await link.getAttribute("target"), "_blank");
+        assert.match(await link.getAttribute("rel"), /noreferrer/);
+      }
+      const appRank = new URL(
+        await p.locator("a[data-via=dex_dev]").getAttribute("href"),
+      );
       assert.equal(appRank.origin, "https://apprank.letvr.com");
       assert.equal(appRank.searchParams.get("role"), "dev");
-      assert.equal(appRank.searchParams.get("lang"), lang === "zh" ? "zh-CN" : lang);
+      assert.equal(
+        appRank.searchParams.get("lang"),
+        lang === "zh" ? "zh-CN" : lang,
+      );
       await layouts(lang);
     }
     await click("#sample");
+    assert.equal(await p.locator("#exportTools").isVisible(), false);
     await seen("#tree", "TestEntry");
     await seen("#matches", "3 项结果");
     await layouts("work");
@@ -188,6 +223,30 @@ async function check(engine) {
       const d = await event;
       const json = JSON.parse(readFileSync(await d.path()));
       assert.equal(json.results[0].api, "Lbb;-><init>(I)V");
+      await p.locator("#exportTools").waitFor();
+      await p.setViewportSize({ width: 320, height: 760 });
+      for (const key of ["json", "diff"]) {
+        const link = p.locator('#exportTools [data-tool="' + key + '"]');
+        assert.equal(await link.getAttribute("href"), toolUrl(key, "zh"));
+        assert((await link.boundingBox()).height >= 44);
+      }
+      assert.equal(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+        0,
+      );
+      await screenshot("after-export");
+      await click("#dismissTools");
+      assert(!(await p.locator("#exportTools").isVisible()));
+      await click(".row:first-child");
+      await Promise.all([
+        p.waitForEvent("download"),
+        click("#tree .root button:last-child"),
+      ]);
+      await p.locator("#exportTools").waitFor();
+      await p.keyboard.press("Escape");
+      await click("#back");
     }
     await p.fill("#query", "unlikelyMissingQuery123");
     await seen("#rows", "没有找到");

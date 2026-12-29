@@ -1204,7 +1204,7 @@ article:hover {
 .network {
   background: var(--panel);
   border-block: 1px solid var(--line);
-  padding: 30px 0 20px;
+  padding: 26px 0 14px;
 }
 .network > div {
   width: min(1016px, 92%);
@@ -1212,7 +1212,7 @@ article:hover {
 }
 .toolGrid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 .toolGrid a {
   flex-direction: row;
@@ -1226,7 +1226,7 @@ article:hover {
 .toolGrid a svg {
   color: var(--accent);
 }
-.toolGrid a svg:last-child {
+.toolGrid a > svg:last-child {
   margin-left: auto;
   width: 15px;
 }
@@ -1243,7 +1243,7 @@ article:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 0 22px;
-  margin-top: 15px;
+  margin-top: 8px;
 }
 .sisters svg {
   width: 14px;
@@ -1353,11 +1353,9 @@ html:lang(ja) h2 {
   }
 }
 @media (max-width: 820px) {
-  #more span,
   #help span {
     display: none;
   }
-  #more,
   #help {
     width: 44px;
     padding: 0;
@@ -1472,8 +1470,7 @@ html:lang(ja) h2 {
   }
 }
 @media (max-width: 590px) {
-  .exampleGrid,
-  .toolGrid {
+  .exampleGrid {
     grid-template-columns: minmax(0, 1fr);
   }
   .lang select {
@@ -1486,8 +1483,8 @@ html:lang(ja) h2 {
   }
   nav {
     display: grid;
-    grid-template-columns: 1fr 44px 44px 82px 44px;
-    grid-template-rows: 44px 22px;
+    grid-template-columns: 1fr 44px 82px 44px;
+    grid-template-rows: 44px 44px;
     gap: 0;
     height: auto;
     padding: 7px 0;
@@ -1505,17 +1502,22 @@ html:lang(ja) h2 {
     height: 27px;
   }
   #offline {
-    grid-column: 1/-1;
+    grid-column: 1 / 3;
     grid-row: 2;
     justify-self: start;
     margin: 0;
     padding: 1px 7px;
   }
+  #more {
+    grid-area: 2 / 2 / 3 / -1;
+    justify-self: end;
+    font-size: 13px;
+  }
   .lang {
-    grid-column: 4;
+    grid-column: 3;
   }
   #theme {
-    grid-column: 5;
+    grid-column: 4;
   }
   .intro img {
     display: none;
@@ -1531,18 +1533,6 @@ html:lang(ja) h2 {
   }
 }
 @media (max-width: 410px) {
-  #more {
-    display: none;
-  }
-  nav {
-    grid-template-columns: 1fr 44px 82px 44px;
-  }
-  .lang {
-    grid-column: 3;
-  }
-  #theme {
-    grid-column: 4;
-  }
   .quick a {
     padding: 0 3px;
   }
@@ -1587,12 +1577,213 @@ html:lang(ja) h2 {
   }
 }
 
-.network .market {
-  display: inline-flex;
-  margin-top: 12px;
-  min-height: 44px;
+/* The same navigation and task recommendations are available before and after a scan. */
+.learning {
+  width: min(1016px, 92%);
+  margin: auto;
+}
+#work:not([hidden]) ~ .learning {
+  display: none;
+}
+#more {
+  color: var(--accent);
+  background: var(--tint);
+}
+#more:hover {
+  box-shadow: inset 0 0 0 1px var(--dash);
+}
+#tools .eyebrow {
+  margin-bottom: 8px;
+}
+#tools:focus {
+  outline: none;
+}
+#tools h2 {
+  font-size: 22px;
+}
+#tools p {
+  font-size: 14px;
+}
+.toolGrid a {
+  position: relative;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toolGrid a > svg:last-child {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  opacity: 0.75;
+}
+.toolGrid b {
+  display: block;
+  padding-right: 13px;
+  line-height: 1.4;
+}
+.toolGrid small {
+  margin-top: 5px;
+  line-height: 1.5;
+}
+.toolIcon {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: var(--tint);
+}
+.toolGrid a:is([data-tool="market"], [data-tool="regex"]) .toolIcon {
+  background: #efedff;
+}
+.toolGrid a:is([data-tool="market"], [data-tool="regex"]) .toolIcon svg {
+  color: #7057bb;
+}
+.toolGrid a:is([data-tool="diff"], [data-tool="icon"]) .toolIcon {
+  background: #e6f1ff;
+}
+.toolGrid a:is([data-tool="diff"], [data-tool="icon"]) .toolIcon svg {
+  color: #236ca8;
+}
+#moreTools {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+#moreTools summary {
+  display: flex;
   align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--accent);
+  list-style: none;
+}
+#moreTools summary::-webkit-details-marker {
+  display: none;
+}
+#moreTools summary::before {
+  display: none;
+}
+#moreTools[open] summary svg {
+  transform: rotate(180deg);
+}
+#moreTools .toolGrid {
+  margin: 0 0 14px;
+}
+#exportTools {
+  position: relative;
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 50px 15px 20px;
+  background: var(--panel);
+  border: 1px solid var(--dash);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+#exportTools small {
+  display: block;
+  margin-top: 2px;
+}
+#dismissTools {
+  position: absolute;
+  right: 4px;
+  top: 5px;
+  width: 44px;
+}
+.exportLinks {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.exportLinks a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  min-height: 44px;
+  gap: 5px;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 7px 11px;
+  border-radius: 9px;
+  line-height: 1.3;
+}
+.exportLinks a:hover {
   text-decoration: underline;
-  text-underline-offset: 4px;
+}
+.exportLinks svg {
+  width: 15px;
+}
+@media (max-width: 750px) {
+  #exportTools {
+    display: block;
+    width: 100%;
+    padding: 14px;
+  }
+  #exportTools > div:first-child {
+    padding-right: 34px;
+  }
+  .exportLinks {
+    margin-top: 10px;
+  }
+  .exportLinks a {
+    flex: 1;
+    font-size: 13px;
+    text-align: center;
+  }
+}
+@media (max-width: 680px) {
+  #more {
+    font-size: 12px;
+    gap: 5px;
+    padding: 0 7px;
+  }
+  .toolGrid a {
+    flex-direction: column;
+    padding: 12px 10px;
+    gap: 8px;
+  }
+  .toolGrid a > svg:last-child {
+    top: 17px;
+  }
+  .toolGrid b {
+    padding: 0;
+  }
+  #tools h2 {
+    font-size: 19px;
+  }
+  #tools p {
+    font-size: 13px;
+  }
+  .sisters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 10px;
+  }
+  .sisters a {
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+}
+
+#tree #exportTools {
+  display: block;
+  padding: 14px;
+}
+#tree #exportTools > div:first-child {
+  padding-right: 34px;
+}
+#tree .exportLinks {
+  margin-top: 8px;
+  flex-wrap: wrap;
 }

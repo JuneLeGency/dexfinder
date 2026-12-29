@@ -6,7 +6,8 @@
     "build": "node scripts/build.mjs",
     "test": "node scripts/usage-test.mjs && node scripts/browser-test.mjs",
     "deploy": "node scripts/deploy.mjs",
-    "verify:prod": "node scripts/deploy.mjs --verify"
+    "verify:prod": "node scripts/deploy.mjs --verify",
+    "test:matrix": "node scripts/matrix-test.mjs"
   },
   "devDependencies": {
     "lucide-static": "1.48.0",

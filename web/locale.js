@@ -15,7 +15,7 @@ export const words = {
   language: ["语言", "Language", "言語"],
   theme: ["切换明暗主题", "Toggle theme", "テーマを切り替え"],
   help: ["使用指南", "Guide", "使い方"],
-  tools: ["更多工具", "More tools", "関連ツール"],
+  tools: ["LetVR 工具箱", "LetVR tools", "LetVR ツール"],
   close: ["关闭", "Close", "閉じる"],
   caching: ["正在缓存", "Caching", "保存中"],
   ready: ["离线就绪", "Offline ready", "オフライン可"],
@@ -378,32 +378,71 @@ export const words = {
   step3: ["追踪与导出", "Trace and export", "追跡と出力"],
   step4: ["核验和版本对比", "Verify and compare", "照合と比較"],
   step5: ["离线使用", "Work offline", "オフラインで使う"],
-  market: [
-    "查看市场版本与平板适配线索",
-    "Check store versions and tablet signals",
-    "ストアのバージョンとタブレット対応を確認",
-  ],
   related: [
-    "用 LetVR 工具继续处理",
-    "Continue with LetVR tools",
-    "LetVR の関連ツール",
+    "Android 开发与发布工具",
+    "Android development & release tools",
+    "Android 開発・リリースツール",
   ],
   relatedHint: [
-    "在新标签页打开，不会带走文件、搜索词或分析结果。",
-    "Opens in a new tab. Files, searches and results stay here.",
-    "新しいタブで開きます。ファイル、検索語、結果は引き継ぎません。",
+    "工具在新标签页打开。文件、包名和分析结果留在当前页。",
+    "Links open a new tab. Files, package names and results stay here.",
+    "別タブで開きます。ファイル、パッケージ名、解析結果は引き継ぎません。",
+  ],
+  indie: ["独立开发工具箱", "Indie app toolkit", "個人開発ツール集"],
+  indieD: [
+    "从选题、成本估算到上架素材",
+    "Plan features, costs and launch assets",
+    "企画から費用の見積もり、公開準備まで",
+  ],
+  market: ["AppRank 应用榜单", "AppRank charts", "AppRank ランキング"],
+  marketD: [
+    "核对商店版本，导出平板测试清单",
+    "Check store versions and plan tablet tests",
+    "ストアのバージョンを確認し、テスト項目を出力",
   ],
   json: ["JSON 格式化", "JSON formatter", "JSON 整形"],
   jsonD: [
-    "展开和检查导出的报告",
-    "Inspect an exported report",
-    "出力したレポートを確認",
+    "粘贴报告内容，展开查看调用方",
+    "Paste a report to inspect its callers",
+    "レポートを貼り付けて呼び出し元を確認",
   ],
   diff: ["文本对比", "Text diff", "テキスト差分"],
   diffD: [
-    "对照两份调用链或配置",
-    "Compare call trees or configs",
-    "呼び出しツリーや設定を比較",
+    "逐行对照两版调用链或映射表",
+    "Compare two call trees or mappings line by line",
+    "ツリーやマッピングを行ごとに比較",
+  ],
+  shots: ["截图对比", "Compare screenshots", "スクリーンショット比較"],
+  shotsD: [
+    "并排检查两个版本的界面",
+    "Review visual changes between builds",
+    "異なるバージョンの画面を比較",
+  ],
+  icon: ["应用图标生成", "App icon generator", "アプリアイコン作成"],
+  iconD: [
+    "用自己的设计生成多种尺寸",
+    "Resize your design for multiple targets",
+    "自分のデザインから複数サイズを生成",
+  ],
+  extraTools: [
+    "截图、图标与字符串工具",
+    "Screenshot, icon and string tools",
+    "画像・アイコン・文字列ツール",
+  ],
+  afterExport: [
+    "已发起下载。可手动粘贴报告内容，检查调用方或比较版本。",
+    "Download started. Paste report text into a tool to inspect callers or compare builds.",
+    "ダウンロードを開始しました。内容を手動で貼り付けて参照元や差分を確認できます。",
+  ],
+  nothingSent: [
+    "不会自动传递文件或内容。",
+    "No files or text are transferred automatically.",
+    "ファイルや内容は自動送信されません。",
+  ],
+  matrixPrivacy: [
+    "跨站推荐按固定入口汇总展示、点击、到站和后续操作。两站不共享页面编号。",
+    "Referrals count views, clicks, arrivals and follow-up actions by link. Sites do not share page IDs.",
+    "関連リンクごとに表示、クリック、到着、操作を集計します。サイト間でページ ID は共有しません。",
   ],
   regex: ["正则测试", "Regex tester", "正規表現テスト"],
   regexD: [
@@ -419,7 +458,7 @@ export const words = {
     "ConvertPixel Image Tools",
     "ConvertPixel 画像ツール",
   ],
-  ainews: ["AI 工具目录", "AI tool directory", "AI ツール一覧"],
+  ainews: ["AI 编程工具", "AI coding tools", "AI コーディングツール"],
   vr: ["WebXR 交互指南", "WebXR field guide", "WebXR ガイド"],
   privacy: ["隐私与统计", "Privacy & analytics", "プライバシーと統計"],
   privacyText: [
@@ -484,26 +523,40 @@ export const examples = [
   ["field", "field", "SDK_INT"],
   ["string", "string", "android.app.ActivityThread"],
 ];
+// Routes with a slot use LetVR's page-scoped referral protocol. Other links
+// remain plain destinations and never receive the current URL or application data.
+export const groups = {
+  main: ["json", "diff", "market", "indie"],
+  extra: ["shots", "icon", "regex", "base64"],
+  sites: ["letvr", "imgc", "ainews", "vr"],
+};
 export const tools = {
-  json: ["letvr", "json-formatter/", "braces"],
-  diff: ["letvr", "text-diff/", "columns-2"],
-  regex: ["letvr", "regex-tester/", "regex"],
-  base64: ["letvr", "base64/", "binary"],
-  letvr: ["letvr"],
-  imgc: ["imgc.letvr"],
-  ainews: ["ainews.letvr"],
-  vr: ["vr.letvr"],
+  json: { path: "json-formatter/", icon: "braces", slot: "dex_json" },
+  diff: { path: "text-diff/", icon: "columns-2", slot: "dex_diff" },
+  market: {
+    host: "apprank.letvr.com",
+    icon: "chart-no-axes-combined",
+    slot: "dex_dev",
+  },
+  indie: { path: "indie/", icon: "rocket", slot: "dex_indie" },
+  shots: {
+    host: "imgc.letvr.com",
+    path: "compare-images/",
+    icon: "images",
+    ja: true,
+  },
+  icon: { host: "imgc.letvr.com", path: "icon/", icon: "app-window", ja: true },
+  regex: { path: "regex-tester/", icon: "regex" },
+  base64: { path: "base64/", icon: "binary" },
+  letvr: {},
+  imgc: { host: "imgc.letvr.com", ja: true },
+  ainews: { host: "ainews.letvr.com", path: "category/coding/" },
+  vr: { host: "vr.letvr.com" },
 };
 export function toolUrl(id, lang) {
-  const [host, path = ""] = tools[id];
-  const prefix =
-    lang === "zh" ? "zh/" : lang === "ja" && id === "imgc" ? "ja/" : "";
-  return (
-    "https://" +
-    host +
-    ".com/" +
-    prefix +
-    path +
-    "?utm_source=dexfinder&utm_medium=referral&utm_campaign=developer_tools"
-  );
+  const { host = "letvr.com", path = "", ja } = tools[id];
+  if (id === "market")
+    return "https://" + host + "/?view=workspace&role=dev&lang=" + tags[lang];
+  const prefix = lang === "zh" ? "zh/" : lang === "ja" && ja ? "ja/" : "";
+  return "https://" + host + "/" + prefix + path;
 }

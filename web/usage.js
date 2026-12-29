@@ -4,6 +4,14 @@ const features = new Set([
   "dev_apk",
   "indie_dex",
   "dex_dev",
+  "guard_dex",
+  "dex_json",
+  "dex_diff",
+  "dex_export",
+  "dex_compare",
+  "dex_indie",
+  "shots",
+  "icon",
   "github_pages",
   "github_repo",
   "shared_demo",
@@ -224,7 +232,8 @@ export function start(feature) {
         validation_phase: "execution",
       });
     if (result) emit(result, feature, fields);
-    if (outcome === "ok" && feature === "analyze") globalThis.LetVR?.goal("analyze");
+    if (outcome === "ok" && feature === "analyze")
+      globalThis.LetVR?.goal("analyze");
   };
 }
 export const privacy = () => ({
@@ -244,6 +253,7 @@ export function preferences(enabled, exclude) {
 export async function erase() {
   disabled = true;
   put(optout, "yes");
+  globalThis.LetVR?.scan();
   if (view) {
     await Promise.allSettled([...pending]);
     const r = await post("erase", { site: "dexfinder", visitor_id: view });

@@ -4,6 +4,7 @@ import {
   languages,
   tags,
   message,
+  groups,
   tools,
   toolUrl,
 } from "../web/locale.js";
@@ -24,26 +25,18 @@ export function pages(dir) {
   for (const lang of languages) {
     const t = (k) => message(lang, k);
     const url = origin + "/" + lang + "/";
-    const link = (id) => {
-      const item = tools[id];
-      return (
-        '<a data-dest="' +
-        id +
-        '" href="' +
-        esc(toolUrl(id, lang)) +
-        '" target="_blank" rel="noreferrer">' +
-        (item[2]
-          ? "@icon(" +
-            item[2] +
-            ")<div><b>@t(" +
-            id +
-            ")</b><small>@t(" +
-            id +
-            "D)</small></div>"
-          : "@t(" + id + ")") +
-        " @icon(arrow-up-right)</a>"
-      );
+    const link = (id, slot = tools[id].slot, compact = false) => {
+      const { icon } = tools[id];
+      const tracking = slot
+        ? 'data-via="' + slot + '"'
+        : 'data-dest="' + id + '"';
+      const body =
+        icon && !compact
+          ? `<span class="toolIcon">@icon(${icon})</span><div><b>@t(${id})</b><small>@t(${id}D)</small></div>`
+          : `@t(${id})`;
+      return `<a data-tool="${id}" ${tracking} href="${esc(toolUrl(id, lang))}" target="_blank" rel="noopener noreferrer">${body} @icon(arrow-up-right)</a>`;
     };
+    const links = (items) => items.map((id) => link(id)).join("");
     const map = {
       tag: tags[lang],
       locale: lang,
@@ -100,8 +93,11 @@ export function pages(dir) {
             ")</p></details>",
         )
         .join(""),
-      related: Object.keys(tools).slice(0, 4).map(link).join(""),
-      sisters: Object.keys(tools).slice(4).map(link).join(""),
+      related: links(groups.main),
+      extra: links(groups.extra),
+      sisters: links(groups.sites),
+      formatReport: link("json", "dex_export", true),
+      compareReport: link("diff", "dex_compare", true),
       schema: JSON.stringify({
         "@context": "https://schema.org",
         "@type": "WebApplication",

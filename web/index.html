@@ -175,33 +175,6 @@
           accept=".csv"
         />
       </section>
-      <section id="examples" class="learn">
-        <h2>@t(searchTitle)</h2>
-        <p>@t(examplesHint)</p>
-        <div class="exampleGrid">{{examples}}</div>
-      </section>
-      <section id="guide" class="learn">
-        <h2>@t(learn)</h2>
-        <div class="panel guide">
-          {{guide}}
-          <details id="cli">
-            <summary>06　@t(terminal)</summary>
-            <p>@t(terminalHint)</p>
-            <pre>
-brew install junelegency/tap/dexfinder
-dexfinder --dex-file app.apk --query requestLocationUpdates --trace --depth 4</pre
-            >
-            <a
-              class="releaseLink"
-              data-dest="github"
-              href="https://github.com/JuneLeGency/dexfinder/releases/latest"
-              target="_blank"
-              rel="noreferrer"
-              >@t(releases) @icon(arrow-up-right)</a
-            >
-          </details>
-        </div>
-      </section>
     </main>
     <main hidden id="work">
       <div class="toolbar">
@@ -218,6 +191,15 @@ dexfinder --dex-file app.apk --query requestLocationUpdates --trace --depth 4</p
         />
         <button id="export" class="primary">@icon(download) @t(export)</button>
       </div>
+      <aside id="exportTools" hidden aria-live="polite">
+        <div>
+          <strong>@t(afterExport)</strong><small>@t(nothingSent)</small>
+        </div>
+        <div class="exportLinks">{{formatReport}}{{compareReport}}</div>
+        <button id="dismissTools" data-aria="close" aria-label="{{close}}">
+          @icon(x)
+        </button>
+      </aside>
       <div class="summary">
         <h2 id="fileName"></h2>
         <p id="metadata"></p>
@@ -279,18 +261,53 @@ dexfinder --dex-file app.apk --query requestLocationUpdates --trace --depth 4</p
         </div>
       </section>
     </main>
-    <section class="network" id="tools">
+    <section
+      class="network"
+      id="tools"
+      aria-labelledby="toolsTitle"
+      tabindex="-1"
+    >
       <div>
-        <h2>@t(related)</h2>
+        <div class="eyebrow"><i></i> LETVR &nbsp;/&nbsp; TOOLKIT</div>
+        <h2 id="toolsTitle">@t(related)</h2>
         <p>@t(relatedHint)</p>
         <div class="toolGrid">{{related}}</div>
-        <a class="market" target="_blank" rel="noopener noreferrer" data-via="dex_dev"
-           href="https://apprank.letvr.com/?view=workspace&amp;role=dev&amp;lang={{tag}}">
-          AppRank · @t(market) ↗
-        </a>
+        <details id="moreTools">
+          <summary>@t(extraTools) @icon(chevron-down)</summary>
+          <div class="toolGrid">{{extra}}</div>
+        </details>
         <div class="sisters">{{sisters}}</div>
       </div>
     </section>
+    <div class="learning">
+      <section id="examples" class="learn">
+        <h2>@t(searchTitle)</h2>
+        <p>@t(examplesHint)</p>
+        <div class="exampleGrid">{{examples}}</div>
+      </section>
+      <section id="guide" class="learn">
+        <h2>@t(learn)</h2>
+        <div class="panel guide">
+          {{guide}}
+          <details id="cli">
+            <summary>06　@t(terminal)</summary>
+            <p>@t(terminalHint)</p>
+            <pre>
+brew install junelegency/tap/dexfinder
+dexfinder --dex-file app.apk --query requestLocationUpdates --trace --depth 4</pre
+            >
+            <a
+              class="releaseLink"
+              data-dest="github"
+              href="https://github.com/JuneLeGency/dexfinder/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              >@t(releases) @icon(arrow-up-right)</a
+            >
+          </details>
+        </div>
+      </section>
+    </div>
     <footer>
       <span>DexFinder <span class="dot">·</span> Rust + WebAssembly</span>
       <a

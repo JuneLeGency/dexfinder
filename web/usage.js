@@ -1,7 +1,19 @@
+import { guides, guideFromPath, guideKeys } from "./guides.js";
 import { views, viewFromPath } from "./tools.js";
 // LetVR event schema v4. Keep this list independent of file metadata, queries and DOM text.
 const features = new Set([
   "page",
+  "indie_guides",
+  "guide_copy",
+  "guide_case",
+  "guide_toc",
+  "guide_apk",
+  "android_docs",
+  ...guideKeys.flatMap((k) => [guides[k].feature, "read_" + k]),
+  ...["find", "align", "dex", "so", "info", "weight"].map((k) => "go_" + k),
+  "try_align",
+  "try_weight",
+  "try_dex",
   "tab_info",
   "tab_sign",
   "tab_hash",
@@ -133,8 +145,12 @@ function source() {
 }
 const origin = source();
 const landing = viewFromPath(location.pathname || "/");
-const pageFeature =
-  entry === "page" && landing !== "find" ? views[landing].feature : entry;
+const guide = guideFromPath(location.pathname || "/");
+const pageFeature = guide
+  ? guides[guide].feature
+  : entry === "page" && landing !== "find"
+    ? views[landing].feature
+    : entry;
 let disabled = read(optout) === "yes" || read(legacy) === "no",
   excluded = read(selfTest) === "yes";
 let view,
@@ -182,7 +198,7 @@ function emit(event, feature, fields = {}) {
     session_id: view,
     site: "dexfinder",
     page: "",
-    kind: "tool",
+    kind: guide === "home" ? "directory" : guide ? "article" : "tool",
     locale: language,
     sequence: ++sequence,
     source: origin,
@@ -208,6 +224,13 @@ export function initUsage(locale) {
   globalThis.letvrSink = (event, slot) => emit(event, slot);
   globalThis.LetVR?.connect(globalThis.letvrSink);
 }
+export function reading(percent) {
+  if (guide && guide !== "home" && [25, 50, 75, 90].includes(percent))
+    emit("reading_progress", pageFeature, {
+      action: "read_" + percent,
+      evidence: "viewport_progress",
+    });
+}
 export function interact(feature) {
   emit("feature_interacted", feature, {
     action: "click",
@@ -218,7 +241,9 @@ export function outbound(feature) {
   interact(feature);
   emit("content_action", feature, {
     action: "outbound_link",
-    link_role: feature === "github" ? "reference" : "recommendation",
+    link_role: ["github", "android_docs"].includes(feature)
+      ? "reference"
+      : "recommendation",
     evidence: "trusted_browser_event",
   });
 }

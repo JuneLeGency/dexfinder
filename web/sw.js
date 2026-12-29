@@ -70,12 +70,13 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || e.request.method !== "GET") return;
-  const path = url.pathname
+  let path = url.pathname
     .replace(/index\.html$/, "")
     .replace(
       /^\/(en|zh|ja)(\/(?:apk-info|apk-hash|apk-signature|dex-count|so-analyzer|16kb-check|apk-size))?$/,
       "$&/",
     );
+  if (assets.includes(path + "/")) path += "/";
   if (!assets.includes(path)) return;
   e.respondWith(
     (async () => {

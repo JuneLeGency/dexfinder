@@ -200,3 +200,96 @@ for (const key of Object.keys(views))
 console.log(
   "✓ 24 routes with canonical URLs, alternate languages and structured data",
 );
+
+import { guideKeys, guidePath, guideImage } from "../web/guides.js";
+import { initSync, Package } from "../dist/engine.js";
+initSync({ module: readFileSync("dist/engine_bg.wasm") });
+const sample = new Package(readFileSync("dist/sample.bin"));
+const report = JSON.parse(sample.layout());
+const index = sample.index("", "");
+const dex = JSON.parse(index.summary()).files[0];
+const facts = {
+  align: [report.libraries[0].data_offset, report.libraries[1].data_offset],
+  weight: [
+    report.bytes,
+    report.payload.count,
+    report.payload.packed,
+    report.overhead,
+    ...["packed", "expanded"].flatMap((k) => [
+      report.categories.bytecode[k],
+      report.categories.resources[k],
+    ]),
+  ],
+  dex: [
+    dex.method_ids,
+    dex.defined_methods,
+    dex.invoke_sites,
+    65536 - dex.method_ids,
+  ],
+};
+assert.equal(
+  report.entries[report.libraries[1].entry].path,
+  "lib/arm64-v8a/liblegacy.so",
+);
+assert(report.libraries[1].elf.loads.every((s) => s.align === 4096));
+assert.equal(report.libraries[1].zip_aligned, true);
+assert.equal(report.libraries[2].issue, "compressedConflict");
+index.free();
+sample.free();
+const titles = new Set();
+for (const lang of languages) {
+  for (const tool of Object.keys(views)) {
+    const html = readFileSync(
+      "dist" + pathFor(tool, lang) + "index.html",
+      "utf8",
+    );
+    for (const key of guideKeys)
+      assert(html.includes('href="' + guidePath(key, lang) + '"'));
+  }
+  for (const key of guideKeys) {
+    const url = origin + guidePath(key, lang),
+      html = readFileSync("dist" + guidePath(key, lang) + "index.html", "utf8");
+    assert(!/undefined|\{\{\w+\}\}|@icon\(|@t\(/.test(html));
+    assert.equal([...html.matchAll(/<h1>/g)].length, 1);
+    titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
+    assert(sitemap.includes("<loc>" + url + "</loc>"));
+    assert(html.includes('rel="canonical" href="' + url + '"'));
+    for (const l of languages)
+      assert(html.includes('href="' + origin + guidePath(key, l) + '"'));
+    assert(
+      html.includes(
+        'hreflang="x-default" href="' + origin + guidePath(key, "en") + '"',
+      ),
+    );
+    assert(
+      existsSync("dist" + guideImage(key, lang)) &&
+        html.includes(origin + guideImage(key, lang)),
+    );
+    const [item, crumbs] = JSON.parse(
+      html.match(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+      )[1],
+    )["@graph"];
+    assert.equal(item.url, url);
+    assert.equal(crumbs.itemListElement.at(-1).item, url);
+    if (key === "home") {
+      assert.equal(item.hasPart.length, 3);
+      continue;
+    }
+    assert.equal(item["@type"], "TechArticle");
+    assert(
+      item.citation.length >= 3 &&
+        item.citation.every((s) => html.includes('href="' + s + '"')),
+    );
+    for (const n of facts[key])
+      assert(html.includes(n.toLocaleString("en-US")), key + " " + n);
+  }
+}
+assert.equal(titles.size, guideKeys.length * languages.length);
+assert.equal(
+  [...sitemap.matchAll(/<loc>/g)].length,
+  (Object.keys(views).length + guideKeys.length) * languages.length,
+);
+console.log(
+  "✓ 12 localized guide routes, structured data, tool links and sample figures verified against Wasm",
+);

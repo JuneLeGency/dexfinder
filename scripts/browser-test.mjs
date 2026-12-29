@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { guideKeys, guidePath } from "../web/guides.js";
 import { pathFor } from "../web/tools.js";
 import { message } from "../web/locale.js";
 import { chromium, webkit } from "playwright";
@@ -317,6 +318,49 @@ async function check(engine) {
       await seen("#matches", "6 项结果");
       await click("#reset");
     }
+    // All guide bodies and code examples are static and readable offline.
+    for (const locale of ["zh", "en", "ja"])
+      for (const key of guideKeys) {
+        const path = guidePath(key, locale);
+        await p.goto(new URL(path, url).href);
+        assert.equal(
+          await p.locator("link[rel=canonical]").getAttribute("href"),
+          "https://dexfinder.letvr.com" + path,
+        );
+        assert.equal(
+          await p.locator(".langsG [aria-current]").getAttribute("href"),
+          path,
+        );
+        assert.equal(await p.locator(".matrixG [data-via]").count(), 3);
+        if (key !== "home") {
+          await p
+            .locator(".caseG[hidden]")
+            .first()
+            .waitFor({ state: "attached" });
+          await p.locator(".tabsG button").nth(1).click();
+          assert(await p.locator("#case-1").isVisible());
+          assert.equal(await p.locator("#steps section").count(), 4);
+          assert.equal(
+            await p.locator(".leadG [data-open]").getAttribute("href"),
+            pathFor(key, locale),
+          );
+        }
+        for (const width of [320, 390, 768, 1024, 1280]) {
+          await p.setViewportSize({ width, height: 840 });
+          assert.equal(
+            await p.evaluate(
+              () => document.documentElement.scrollWidth - innerWidth,
+            ),
+            0,
+            path + " " + width,
+          );
+        }
+      }
+    await click("#privacy");
+    await click("#close");
+    await click(".leadG [data-sample]");
+    await seen("#toolPanel", "6,449");
+    await click("#reset");
     // Full offline navigation across all public landing pages with no user content in URLs.
     const change = async (key) =>
       click('#viewNav [data-view-link="' + key + '"]');

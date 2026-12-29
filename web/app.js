@@ -1,11 +1,10 @@
+import { setupPrivacy } from "./privacy.js";
+import { guidePath, guides, teasers } from "./guides.js";
 import { views, pathFor, viewFromPath, preview } from "./tools.js";
 import { renderReport } from "./reports.js";
 import { languages, tags, message, examples, toolUrl } from "./locale.js";
 import {
   initUsage,
-  preferences,
-  privacy,
-  erase,
   interact,
   action,
   outbound,
@@ -1080,59 +1079,31 @@ function runCli(previous) {
   vm.postMessage({ file: files.apk, previous });
 }
 
-$("privacy").onclick = () => {
-  const enabled = el("input"),
-    exclude = el("input"),
-    status = el("p"),
-    remove = el("button", t("erase"));
-  function toggle(input, key) {
-    const label = el("label", undefined, "preference");
-    input.type = "checkbox";
-    input.setAttribute(
-      key === "allow" ? "data-analytics-consent" : "data-analytics-exclude",
-      "",
-    );
-    label.append(input, document.createTextNode(t(key)));
-    input.onchange = () => {
-      preferences(enabled.checked, exclude.checked);
-      refresh();
-    };
-    return label;
-  }
-  function refresh() {
-    const state = privacy();
-    enabled.checked = state.enabled;
-    exclude.checked = state.excluded;
-    remove.disabled = !state.canErase;
-    status.textContent = t(state.allowed ? "on" : "off");
-  }
-  remove.onclick = async () => {
-    remove.disabled = true;
-    try {
-      await erase();
-      refresh();
-      status.textContent = t("deleted");
-    } catch {
-      refresh();
-      status.textContent = t("retry");
-    }
-  };
-  refresh();
-  modal(
-    t("privacy"),
-    el("p", t("privacyText")),
-    el("p", t("matrixPrivacy")),
-    toggle(enabled, "allow"),
-    toggle(exclude, "exclude"),
-    status,
-    remove,
-  );
-};
+setupPrivacy(t, modal);
+for (const a of document.querySelectorAll("[data-guide]")) {
+  a.addEventListener("click", () => interact("read_" + a.dataset.guide));
+}
 function updateView() {
   const finder = view === "find",
     path = pathFor(view, lang),
     base = "https://dexfinder.letvr.com";
   document.body.dataset.view = view;
+  for (const a of document.querySelectorAll("[data-guide]")) {
+    const id = a.dataset.guide,
+      i = languages.indexOf(lang);
+    a.href = guidePath(id, lang);
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    if (id === "home") a.textContent = guides.home.title[i] + " ↗";
+    else {
+      a.querySelector("b").textContent = guides[id].title[i];
+      a.querySelector("span").textContent = teasers[id][i];
+      a.classList.toggle(
+        "relevant",
+        id === view || (view === "so" && id === "align"),
+      );
+    }
+  }
   document.title = t(finder ? "title" : view + "Title");
   const description = t(finder ? "description" : view + "Intro");
   for (const [selector, value] of [

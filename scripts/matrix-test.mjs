@@ -138,6 +138,55 @@ try {
       events.find((e) => e.feature === slot && e.event === "ref_click").view_id,
     );
     if (id === "indie") {
+      const guidesLink = target.locator("[data-via=indie_guides]");
+      await guidesLink.scrollIntoViewIfNeeded();
+      await check("indie_guides", "seen");
+      const [reader] = await Promise.all([
+        ctx.waitForEvent("page"),
+        guidesLink.click(),
+      ]);
+      await check("indie_guides", "land");
+      assert.equal(reader.url(), dex + "/zh/guides/");
+      assert.equal(count("indie_guides", "goal"), 0);
+      await reader.click("[data-guide=align]");
+      await check("indie_guides", "goal");
+      await reader.waitForSelector(".caseG[hidden]", { state: "attached" });
+      await reader.locator(".tabsG button").nth(1).click();
+      await reader.bringToFront();
+      await reader.mouse.move(150, 500);
+      await reader.mouse.wheel(0, 16000);
+      for (
+        let i = 0;
+        i < 60 && !events.some((e) => e.action === "read_90");
+        i++
+      )
+        await reader.waitForTimeout(50);
+      assert.equal(events.filter((e) => e.action === "read_90").length, 1);
+      await reader.locator(".tryG [data-sample]").click();
+      await reader.locator(".library").first().waitFor();
+      await reader.goBack();
+      await reader.locator(".leadG [data-open=align]").click();
+      await reader.locator("#sample").waitFor();
+      await reader.close();
+      for (const key of [
+        "guide_index",
+        "guide_16k",
+        "guide_case",
+        "try_align",
+        "go_align",
+      ])
+        assert(
+          events.some((e) => e.feature === key),
+          key,
+        );
+      assert(
+        events.some(
+          (e) =>
+            e.event === "reading_progress" &&
+            e.action === "read_90" &&
+            e.feature === "guide_16k",
+        ),
+      );
       const slot16 = target.locator("[data-via=indie_16k]");
       await slot16.scrollIntoViewIfNeeded();
       await check("indie_16k", "seen");
@@ -252,6 +301,12 @@ try {
       ),
     ]),
   );
+  const guideRows = report.dexfinder.rows.filter(
+    (r) => r.guide_entries?.guide_16k,
+  );
+  assert.equal(guideRows.length, 1);
+  for (const k of ["guide_depth", "guide_tools", "guide_demos"])
+    assert.equal(guideRows[0][k].guide_16k, 1, k);
   const rows = referralRows(report, "dexfinder").filter((r) =>
     [
       "dex_export",
@@ -262,9 +317,10 @@ try {
       "dex_hash",
       "hash_cert",
       "indie_16k",
+      "indie_guides",
     ].includes(r.slot),
   );
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 9);
   for (const r of rows) {
     // The return trip opens another DexFinder page. Each page may see a slot once.
     const seen = events.filter(

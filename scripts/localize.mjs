@@ -1,3 +1,5 @@
+import { guidePages, guideShelf } from "./guides/render.mjs";
+import { guideKeys, guidePath } from "../web/guides.js";
 import { views, pathFor, preview } from "../web/tools.js";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import {
@@ -17,6 +19,7 @@ const esc = (x) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 export function pages(dir) {
+  guidePages(dir);
   const template = readFileSync("web/index.html", "utf8");
   const icon = (_, id) =>
     readFileSync(
@@ -61,6 +64,7 @@ export function pages(dir) {
         view,
         preview: preview(view, lang),
         navLinks,
+        guideShelf: guideShelf(lang),
         suffix: config.slug ? config.slug + "/" : "",
         defaultUrl: finder ? origin + "/" : origin + pathFor(view, "en"),
         title: esc(title),
@@ -191,9 +195,10 @@ export function pages(dir) {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       languages
         .flatMap((l) =>
-          Object.keys(views).map(
-            (k) => "<url><loc>" + origin + pathFor(k, l) + "</loc></url>",
-          ),
+          [
+            ...Object.keys(views).map((k) => pathFor(k, l)),
+            ...guideKeys.map((k) => guidePath(k, l)),
+          ].map((path) => "<url><loc>" + origin + path + "</loc></url>"),
         )
         .join("") +
       "</urlset>",

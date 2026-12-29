@@ -2,6 +2,14 @@
 
 打开 [dexfinder.letvr.com](https://dexfinder.letvr.com/) 后点击「试用示例」，可查看三个 `requestLocationUpdates` 重载及各自调用链。也可以一次选中 APK、对应版本的 mapping.txt 和可选的 hiddenapi-flags.csv。显示「分析可离线」后可以断网检索。需要离线核验或对比时，先在使用指南中点击「缓存 CLI」，等待「离线就绪」。
 
+## Android 发布指南
+
+[目录](https://dexfinder.letvr.com/zh/guides/)与 16 KB 适配、APK 瘦身、DEX 64K 三篇实测指南都有中英日静态 HTML。修改 `scripts/guides/` 下的正文、代码和资料链接，标题与地址在 `web/guides.js`。更新卡片文案后运行 `node scripts/share-cards.mjs --guides`。示例数字对应 `testdata/native-demo.apk`，构建后 `node scripts/usage-test.mjs` 会用 Wasm 复核。
+
+站内指南在新标签页打开，保留原有 APK 会话。正文按 25%、50%、75%、90% 记录主动滚动深度，工具点击、试用示例、复制代码和原始资料跳转分别计数。滚动深度不等于读完，工具点击也不代表完成分析。仅使用预定义事件键，测试数据走本地模拟或 QA 通道。
+
+发布后运行 `node scripts/guide-index.mjs` 逐一核对正式域名的正文、分享图及站点地图。加 `--submit` 只把新增或变更的指南网址提交给 IndexNow。根目录 `indexnow.txt` 是协议要求公开的站点校验文件。成功记录保存在本地 `target/indexnow-guides.json`，请避免在新环境对未变更的内容重复推送。
+
 ## APK 工具
 
 同一标签页内切换工具、语言或使用浏览器后退键，复用已选择的 File 对象，不将本地数据写到 URL。重新导入或刷新会话时释放数据。长按另开标签页时需要重新选择文件。调用查询和七个工具入口均提供中英日静态页面、canonical、hreflang、独立预览图、WebApplication 结构化数据与 sitemap。

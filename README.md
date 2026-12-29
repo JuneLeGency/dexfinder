@@ -2,6 +2,10 @@
 
 [中文工作台](https://dexfinder.letvr.com/zh/?from=github) · [English](https://dexfinder.letvr.com/en/?from=github) · [日本語](https://dexfinder.letvr.com/ja/?from=github) · [试用调用链示例](https://dexfinder.letvr.com/zh/?demo=method&from=github) · [Rust CLI、性能实测与部署说明](docs/rust-web.md)
 
+[Android 发布指南](https://dexfinder.letvr.com/zh/guides/) · [16 KB 页面适配](https://dexfinder.letvr.com/zh/guides/android-16kb-page-size/) · [APK 瘦身](https://dexfinder.letvr.com/zh/guides/apk-size-optimization/) · [DEX 64K 与 Multidex](https://dexfinder.letvr.com/zh/guides/dex-64k-multidex/)
+
+[Android release guides](https://dexfinder.letvr.com/en/guides/) · [Android リリースガイド](https://dexfinder.letvr.com/ja/guides/)
+
 [APK 信息](https://dexfinder.letvr.com/zh/apk-info/) · [签名证书](https://dexfinder.letvr.com/zh/apk-signature/) · [文件 MD5 / SHA-1 / SHA-256](https://dexfinder.letvr.com/zh/apk-hash/) · [DEX 方法数](https://dexfinder.letvr.com/zh/dex-count/) · [SO 库分析](https://dexfinder.letvr.com/zh/so-analyzer/) · [16 KB 页面检查](https://dexfinder.letvr.com/zh/16kb-check/) · [APK 体积](https://dexfinder.letvr.com/zh/apk-size/)
 
 Open a file once, then switch between [APK metadata](https://dexfinder.letvr.com/en/apk-info/), [signing certificates](https://dexfinder.letvr.com/en/apk-signature/), [file hashes](https://dexfinder.letvr.com/en/apk-hash/), [DEX counts](https://dexfinder.letvr.com/en/dex-count/), [native libraries](https://dexfinder.letvr.com/en/so-analyzer/), [16 KB alignment checks](https://dexfinder.letvr.com/en/16kb-check/), [APK size](https://dexfinder.letvr.com/en/apk-size/) and call search. Certificate extraction does not verify APK integrity.

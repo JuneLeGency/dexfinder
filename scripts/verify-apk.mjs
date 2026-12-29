@@ -35,12 +35,15 @@ for (const [n, file] of (args.length
       ],
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
+    // apksigner uses SDK ranges for rotated keys. Exclude source stamp signers.
     for (const algo of ["sha256", "sha1", "md5"]) {
       const label = { sha256: "SHA-256", sha1: "SHA-1", md5: "MD5" }[algo];
       const fps = Array.from(
         print.matchAll(
           new RegExp(
-            "^Signer #\\d+ certificate " + label + " digest: ([a-f0-9]+)",
+            "^Signer (?:#\\d+|\\(minSdkVersion=\\d+, maxSdkVersion=\\d+\\)) certificate " +
+              label +
+              " digest: ([a-f0-9]+)",
             "gim",
           ),
         ),

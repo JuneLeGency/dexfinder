@@ -165,7 +165,86 @@ const eligible = () =>
   !disabled &&
   !excluded &&
   !!globalThis.crypto?.randomUUID;
-const pending = new Set();
+// BEGIN generated analytics/src/transport.mjs
+// Self-contained so the same sender also runs in classic scripts and offline bundles.
+function createTransport(endpoint, allowed, recovered) {
+  const key = 'usage-pause-until-v1'
+  const pending = new Set()
+  let queue = [], timer, until = 0, epoch = 0
+  const doc = globalThis.document
+  function active() {
+    if (!allowed() || navigator.onLine === false) return false
+    try {
+      const saved = Number(localStorage.getItem(key))
+      if (saved > Date.now() && saved <= Date.now() + 86400000) until = Math.max(until, saved)
+    } catch {}
+    return Date.now() >= until
+  }
+  function cancel() {
+    epoch++
+    queue = []
+    if (timer != null) clearTimeout(timer)
+    timer = undefined
+  }
+  function pause(response) {
+    cancel()
+    const seconds = Number(response.headers?.get?.('retry-after'))
+    until = Date.now() + (seconds > 0 ? Math.min(seconds, 86400) : 900) * 1000
+    try { localStorage.setItem(key, String(until)) } catch {}
+  }
+  async function post(batch, version) {
+    const body = JSON.stringify(batch.length === 1 ? batch[0] : batch)
+    const health = {}
+    for (let i = 0; i < 2 && version === epoch && active(); i++) {
+      let response
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST', body, credentials: 'omit', redirect: 'error',
+          referrerPolicy: 'no-referrer', keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        })
+      } catch {}
+      if (version !== epoch || !allowed()) return
+      if (response?.ok) {
+        if (i && !batch.some(e => e.event === 'measurement_health'))
+          recovered?.({...health, retries: 1, retry_recovered: 1})
+        return
+      }
+      if (response?.status === 429) { pause(response); return }
+      if (response && response.status < 500) return
+      if (i || doc?.hidden || batch.some(e => e.event === 'measurement_health')) return
+      health.transport_failed = 1
+      health[response ? 'server_failed' : 'network_failed'] = 1
+      await new Promise(resolve => setTimeout(resolve, 800))
+    }
+  }
+  function flush() {
+    if (timer != null) clearTimeout(timer)
+    timer = undefined
+    if (!queue.length) return
+    const batch = queue
+    queue = []
+    if (!active()) return
+    const request = post(batch, epoch).catch(() => {})
+    pending.add(request)
+    request.then(() => pending.delete(request))
+  }
+  function enqueue(event) {
+    if (!active()) return
+    if (queue.length && queue[0].view_id !== event.view_id) flush()
+    queue.push(event)
+    if (queue.length >= 8 || doc?.hidden || typeof setTimeout !== 'function') flush()
+    else if (timer == null) timer = setTimeout(flush, 180)
+  }
+  doc?.addEventListener?.('visibilitychange', () => { if (doc.hidden) flush() })
+  globalThis.addEventListener?.('pagehide', flush)
+  globalThis.addEventListener?.('storage', e => {
+    if (e.key === key && Number(e.newValue) > Date.now()) cancel()
+  })
+  return { enqueue, flush, cancel, drain: () => Promise.allSettled([...pending]) }
+}
+// END generated transport
+const delivery = createTransport(endpoint + "events", eligible);
 function post(path, data) {
   return fetch(endpoint + path, {
     method: "POST",
@@ -206,17 +285,8 @@ function emit(event, feature, fields = {}) {
     feature,
     ...fields,
   };
-  const send = () => post("events", payload);
-  const request = send()
-    .then((r) => {
-      if (r.status >= 500) throw Error();
-    })
-    .catch(() => {
-      if (eligible() && navigator.onLine && payload.view_id === view)
-        return send().catch(() => {});
-    });
-  pending.add(request);
-  request.finally(() => pending.delete(request));
+  delivery.enqueue(payload);
+  if (["ref_click", "ref_goal", "content_action"].includes(event)) delivery.flush();
 }
 export function initUsage(locale) {
   if (!view) language = locale; // Keep one reporting locale per page view.
@@ -316,6 +386,7 @@ export const privacy = () => ({
   canErase: !!view,
 });
 export function preferences(enabled, exclude) {
+  if (!enabled || exclude) delivery.cancel();
   disabled = !enabled;
   excluded = exclude;
   put(optout, disabled ? "yes" : "no");
@@ -328,7 +399,8 @@ export async function erase() {
   put(optout, "yes");
   globalThis.LetVR?.scan();
   if (view) {
-    await Promise.allSettled([...pending]);
+    delivery.cancel();
+    await delivery.drain();
     const r = await post("erase", { site: "dexfinder", visitor_id: view });
     if (!r.ok) throw Error();
     view = null;

@@ -31,7 +31,7 @@ const mocks = {
     assert.equal(options.referrerPolicy, "no-referrer");
     assert.ok(!options.body.includes("never-send-this"));
     assert.match(url, /^https:\/\/events\.letvr\.com\/v1\/(events|erase)$/);
-    requests.push({ url, payload: JSON.parse(options.body) });
+    for (const payload of [JSON.parse(options.body)].flat()) requests.push({ url, payload });
     return { ok: true, status: 202 };
   },
 };
@@ -53,6 +53,7 @@ for (const [key, flag] of [
 usage.initUsage("ja");
 usage.initUsage("en");
 usage.interact("never-send-this");
+await new Promise(resolve => setTimeout(resolve, 210));
 assert.equal(requests.length, 1);
 const page = requests[0].payload;
 assert.equal(page.feature, "github_pages");
@@ -67,6 +68,7 @@ usage.action("export");
 usage.action("copy_signature", true);
 usage.outbound("shots");
 usage.outbound("apkguard");
+await new Promise(resolve => setTimeout(resolve, 210));
 assert(
   requests.some(
     (r) =>
@@ -85,6 +87,7 @@ for (const slot of [
   globalThis.letvrSink("ref_click", slot);
 }
 globalThis.letvrSink("ref_click", "never-send-this");
+await new Promise(resolve => setTimeout(resolve, 210));
 assert.equal(requests.filter((r) => r.payload.event === "ref_click").length, 6);
 for (const [key, v] of Object.entries(views)) {
   if (key !== "find") {
@@ -95,6 +98,7 @@ for (const [key, v] of Object.entries(views)) {
 usage.action("copy_cert", true);
 usage.action("copy_hash", true);
 usage.action("save_report");
+await new Promise(resolve => setTimeout(resolve, 210));
 const events = requests.map((r) => r.payload);
 assert.equal(
   events.filter((e) => e.event === "operation_completed").length,

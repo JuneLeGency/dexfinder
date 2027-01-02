@@ -482,9 +482,9 @@ export const words = {
   vr: ["WebXR 交互指南", "WebXR field guide", "WebXR ガイド"],
   privacy: ["隐私与统计", "Privacy & analytics", "プライバシーと統計"],
   privacyText: [
-    "分析在本机完成。在线时向 LetVR 发送页面语言、粗略来源、操作类型、成败、耗时区间和工具跳转。服务端汇总国家、设备与浏览器类别，事件保留 30 天。不发送文件、文件名、包名、搜索词、结果或完整网址。仅本页使用随机编号，无跟踪 Cookie。",
-    "Analysis stays on this device. When online, LetVR receives language, broad source, action type, outcome, time bucket and tool handoffs. Country, device and browser categories are aggregated. Events expire after 30 days. No files, names, package IDs, queries, results or full URLs are sent. IDs last one page only. No tracking cookies.",
-    "解析は端末内で行います。オンライン時に言語、流入元の分類、操作種別、成否、時間帯区分、ツールへの遷移を LetVR に送信します。国・端末・ブラウザの分類を集計し、イベントは 30 日で削除します。ファイル、ファイル名、パッケージ名、検索語、結果、完全な URL は送信しません。識別子はページ内のみで、追跡 Cookie は使用しません。",
+    "另按天汇总页面加载和入口次数。分析在本机完成。在线时向 LetVR 发送页面语言、粗略来源、操作类型、成败、耗时区间和工具跳转。服务端汇总国家、设备与浏览器类别，事件保留 30 天。不发送文件、文件名、包名、搜索词、结果或完整网址。仅本页使用随机编号，无跟踪 Cookie。",
+    "LetVR also counts visible loads and entries by day. Analysis stays on this device. When online, LetVR receives language, broad source, action type, outcome, time bucket and tool handoffs. Country, device and browser categories are aggregated. Events expire after 30 days. No files, names, package IDs, queries, results or full URLs are sent. IDs last one page only. No tracking cookies.",
+    "表示回数と入口の件数を日ごとに集計します。解析は端末内で行います。オンライン時に言語、流入元の分類、操作種別、成否、時間帯区分、ツールへの遷移を LetVR に送信します。国・端末・ブラウザの分類を集計し、イベントは 30 日で削除します。ファイル、ファイル名、パッケージ名、検索語、結果、完全な URL は送信しません。識別子はページ内のみで、追跡 Cookie は使用しません。",
   ],
   allow: [
     "允许匿名使用统计",

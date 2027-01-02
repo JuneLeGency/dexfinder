@@ -22,7 +22,9 @@ const { summarizeUsage } = await import(
 const { referralRows } = await import(
   "../" + analytics + "/dashboard/referrals.js"
 );
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  args: ["--host-resolver-rules=MAP events.letvr.com ~NOTFOUND"],
+});
 try {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 840 },
@@ -37,6 +39,13 @@ try {
       navigator.webdriver &&
       Object.defineProperty(navigator, "webdriver", { get: () => false }),
   );
+  await ctx.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = (url, init) =>
+      String(url).startsWith("https://events.letvr.com/")
+        ? original(url, { ...init, keepalive: false })
+        : original(url, init);
+  });
   await ctx.route("**/*", async (r) => {
     const req = r.request(),
       u = new URL(req.url());
@@ -49,16 +58,24 @@ try {
       };
       if (req.method() === "OPTIONS")
         return r.fulfill({ status: 204, headers });
-      const data = req.postDataJSON();
-      if (
-        !validateEvent(data, origin, pages) ||
-        req.headers().referer ||
-        /never-send|libmodern|liblegacy|arm64-v8a|com\.test\.dexfinder|LocationManager|\.apk|\.txt/.test(
-          req.postData(),
+      if (u.search === "?load=1") {
+        assert(["entry", "page"].includes(req.postData()));
+        assert.equal(req.headers().referer, undefined);
+        return r.fulfill({ status: 204, headers });
+      }
+      for (const data of [JSON.parse(req.postData())].flat()) {
+        if (
+          !validateEvent(data, origin, pages) ||
+          req.headers().referer ||
+          /never-send|libmodern|liblegacy|arm64-v8a|com\.test\.dexfinder|LocationManager|\.apk|\.txt/.test(
+            req.postData(),
+          )
         )
-      )
-        errors.push("Invalid/private event " + data.event + " " + data.feature);
-      events.push({ ...data, received: Date.now(), measurement_version: 4 });
+          errors.push(
+            "Invalid/private event " + data.event + " " + data.feature,
+          );
+        events.push({ ...data, received: Date.now(), measurement_version: 4 });
+      }
       return r.fulfill({ status: 202, headers, json: { ok: true } });
     }
     const dir = dirs.get(u.origin);

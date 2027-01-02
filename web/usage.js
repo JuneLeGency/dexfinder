@@ -166,6 +166,61 @@ const eligible = () =>
   !excluded &&
   !!globalThis.crypto?.randomUUID;
 // BEGIN generated analytics/src/transport.mjs
+// Independent daily counters. No identifier, path, query, file or persistent session.
+;(() => {
+  const host = 'dexfinder.letvr.com'
+  if (typeof window === 'undefined' || location.origin !== 'https://' + host ||
+      window.top !== window || !document.addEventListener || navigator.webdriver) return
+  let sent = false, timer
+  const active = () => {
+    try {
+      return !sent && navigator.onLine !== false && navigator.doNotTrack !== '1' &&
+        !navigator.globalPrivacyControl && !document.hidden &&
+        localStorage.getItem('usage-disabled-v2') !== 'yes' &&
+        localStorage.getItem('usage-exclude-v1') !== 'yes' &&
+        localStorage.getItem('usage-consent-v1') !== 'no' &&
+        !(Number(localStorage.getItem('usage-pause-until-v1')) > Date.now()) &&
+        !(Number(localStorage.getItem('usage-load-until-v1')) > Date.now())
+    } catch { return false }
+  }
+  const count = () => {
+    if (!active()) return
+    sent = true
+    clearTimeout(timer)
+    for (const name of ['pointerdown','keydown','wheel','touchstart']) window.removeEventListener(name,trust,true)
+    document.removeEventListener('visibilitychange',schedule)
+    window.removeEventListener('focus',schedule)
+    window.removeEventListener('blur',schedule)
+    let entry = true
+    try {
+      entry = performance.getEntriesByType('navigation')[0]?.type !== 'reload' &&
+        (!document.referrer || new URL(document.referrer).origin !== location.origin)
+    } catch {}
+    fetch('https://events.letvr.com/v1/events?load=1', {
+      method:'POST',headers:{'Content-Type':'text/plain'},body:entry?'entry':'page',
+      credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error'
+    }).then(r=>{
+      if (r.status===429) {
+        const delay = Math.min(86400,Math.max(1,Number(r.headers.get('Retry-After'))||900))
+        try { localStorage.setItem('usage-load-until-v1',String(Date.now()+delay*1000)) } catch {}
+      }
+    }).catch(()=>{})
+  }
+  function trust(e){ if (e.isTrusted) count() }
+  function schedule(){
+    clearTimeout(timer)
+    if(!active()) return
+    if(host!=='apprank.letvr.com') count()
+    else if(document.hasFocus()) timer=setTimeout(()=>{if(document.hasFocus())count()},12000)
+  }
+  if(host==='apprank.letvr.com'){
+    for (const name of ['pointerdown','keydown','wheel','touchstart']) window.addEventListener(name,trust,{capture:true,passive:true})
+    window.addEventListener('focus',schedule)
+    window.addEventListener('blur',schedule)
+  }
+  document.addEventListener('visibilitychange',schedule)
+  schedule()
+})()
 // Self-contained so the same sender also runs in classic scripts and offline bundles.
 function createTransport(endpoint, allowed, recovered) {
   const key = 'usage-pause-until-v1'
@@ -286,7 +341,8 @@ function emit(event, feature, fields = {}) {
     ...fields,
   };
   delivery.enqueue(payload);
-  if (["ref_click", "ref_goal", "content_action"].includes(event)) delivery.flush();
+  if (["ref_click", "ref_goal", "content_action"].includes(event) ||
+      (event === "feature_interacted" && /^(try_|go_|read_|guide_apk$|language$)/.test(feature))) delivery.flush();
 }
 export function initUsage(locale) {
   if (!view) language = locale; // Keep one reporting locale per page view.
